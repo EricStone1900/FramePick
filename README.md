@@ -33,13 +33,22 @@ simulator name from `xcrun simctl list devices available`:
 
 ```sh
 xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
-  -derivedDataPath build/Stage01 -destination 'platform=iOS Simulator,name=iPhone 17' build
+  -derivedDataPath build/Stage02 -destination 'platform=iOS Simulator,name=iPhone 17' build
 ```
 
-On both platforms, check that FramePick shows the lake illustration. Tap
-**Show dusk**, then **Show daylight**. The sky, caption, and button should
-change together and return to their initial state. Use Simplified Chinese
-(China) to check the translated labels.
+## Try the local prototype
+
+- Scroll to collapse the header. Search for `tablet` in English or `耳机` in
+  Simplified Chinese (China). An unmatched query offers a clear action.
+- Open a photo, zoom with a pinch or the + and − controls, then choose
+  **Collect**. Closing **New collection** returns to the picker. Collections
+  live in memory and reset on restart.
+- Open the menu for reduced motion and a simulated loading error. Use
+  **Retry** to restore the feed. The diamond opens four sample tabs. Each
+  remembers its own list and photo until the tab container closes.
+
+The prototype repeats four bundled preview images. Sorting, refresh and error
+states use local fixtures.
 
 ## Verify shared code
 
