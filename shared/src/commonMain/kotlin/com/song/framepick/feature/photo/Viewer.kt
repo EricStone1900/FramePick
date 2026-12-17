@@ -1,5 +1,6 @@
-package com.song.framepick
+package com.song.framepick.feature.photo
 
+import com.song.framepick.core.designsystem.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
@@ -45,6 +46,10 @@ private val zoomSaver = listSaver<Zoom, Float>(
 
 @Composable
 internal fun Viewer(id: Int, close: () -> Unit, collect: (() -> Unit)?) {
+    if (id !in samples.indices) {
+        Button(onClick = close) { Text(stringResource(Res.string.close)) }
+        return
+    }
     val painter = painterResource(samples[id])
     var view by remember { mutableStateOf(Size.Zero) }
     var zoom by rememberSaveable(id, stateSaver = zoomSaver) { mutableStateOf(Zoom()) }

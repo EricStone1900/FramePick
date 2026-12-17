@@ -1,5 +1,6 @@
-package com.song.framepick
+package com.song.framepick.feature.home
 
+import com.song.framepick.core.designsystem.*
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
@@ -25,7 +26,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import framepick.shared.generated.resources.*
-import kotlinx.coroutines.delay
+import com.song.framepick.domain.Library
+import com.song.framepick.domain.Query
+import com.song.framepick.feature.preview
 import org.jetbrains.compose.resources.stringResource
 
 internal fun span(index: Int) = if (index % 4 in 1..2) 1 else 2
@@ -40,7 +43,7 @@ internal fun PhotoGrid(
             val shift = if (stagger && index % 2 == 1) 37.dp else 0.dp
             val id = photos[index]
             Photo(id, Modifier.offset(y = shift).fillMaxWidth().height(if (stagger) 296.dp else 300.dp)) {
-                open(id)
+                open(index)
             }
         }
     }
@@ -48,21 +51,13 @@ internal fun PhotoGrid(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun Feed(state: LazyGridState, failed: Boolean, menu: () -> Unit, retry: () -> Unit,
-                  refreshed: () -> Unit, open: (Int) -> Unit) {
-    var segment by rememberSaveable { mutableIntStateOf(1) }
-    var query by rememberSaveable { mutableStateOf("") }
+internal fun Feed(feed: Timeline, data: Library, state: LazyGridState, failed: Boolean, menu: () -> Unit, retry: () -> Unit,
+                  refreshed: () -> Unit, open: (String) -> Unit) {
     var draft by rememberSaveable { mutableStateOf("") }
     var search by rememberSaveable { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
-    var loading by rememberSaveable { mutableStateOf(true) }
-    LaunchedEffect(failed) {
-        if (failed) loading = true
-        else if (loading) {
-            delay(350)
-            loading = false
-        }
-    }
+    val page by feed.state.collectAsState()
+    val loading = page.loading && page.ids.isEmpty()
     val focus = LocalFocusManager.current
     val requester = remember { FocusRequester() }
     val threshold = with(LocalDensity.current) { 50.dp.roundToPx() }
@@ -70,28 +65,27 @@ internal fun Feed(state: LazyGridState, failed: Boolean, menu: () -> Unit, retry
         derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset >= threshold }
     }
     var focused by remember { mutableStateOf(false) }
-    val compact = collapsed || search || focused || query.isNotEmpty()
-    val labels = titles.map { stringResource(it) }
+    val sources = listOf(Query.Popular, Query.Latest, Query.Topic("architecture"), Query.Topic("technology"))
+    val source = page.query
+    val segment = sources.indexOf(source)
+    val compact = collapsed || search || focused || source is Query.Search
     val options = listOf(Res.string.popular, Res.string.latest, Res.string.business, Res.string.tech)
-    val photos = when (segment) {
-        0 -> listOf(1, 3, 0, 2)
-        2 -> listOf(2, 3)
-        3 -> listOf(0, 1)
-        else -> samples.indices.filter { labels[it].contains(query, ignoreCase = true) }
+    val photos = page.ids
+    val tail = state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+    LaunchedEffect(tail, photos.size, page.loading, page.error) {
+        if (tail >= 0 && tail >= photos.size - 3 && page.error == null) feed.load()
     }
     fun select(index: Int, keyword: String = "") {
-        segment = index
+        feed.load(sources.getOrNull(index) ?: Query.Search(keyword), refresh = true)
         draft = keyword
-        query = keyword
         search = false
         focus.clearFocus()
         state.requestScrollToItem(0)
     }
-    LaunchedEffect(refreshing) {
-        if (refreshing) {
-            delay(650)
+    LaunchedEffect(refreshing, page.loading) {
+        if (refreshing && !page.loading) {
             refreshing = false
-            refreshed()
+            if (page.error == null) refreshed()
         }
     }
     Column {
@@ -124,7 +118,7 @@ internal fun Feed(state: LazyGridState, failed: Boolean, menu: () -> Unit, retry
                 Column(Modifier.padding(horizontal = margin, vertical = 20.dp)) {
                     Text(stringResource(Res.string.brand), style = MaterialTheme.typography.headlineLarge)
                     Spacer(Modifier.height(8.dp))
-                    Text(stringResource(Res.string.intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(Res.string.demo_data), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp)) {
@@ -141,6 +135,9 @@ internal fun Feed(state: LazyGridState, failed: Boolean, menu: () -> Unit, retry
             }
         }
         when {
+            page.error != null -> Notice(stringResource(Res.string.failed), stringResource(Res.string.retry)) {
+                feed.load(source, refresh = photos.isEmpty())
+            }
             failed -> Notice(stringResource(Res.string.failed), stringResource(Res.string.retry), retry)
             loading -> Box(Modifier.fillMaxWidth().height(300.dp).background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center) {
@@ -151,9 +148,12 @@ internal fun Feed(state: LazyGridState, failed: Boolean, menu: () -> Unit, retry
             }
             photos.isEmpty() -> Notice(stringResource(Res.string.empty), stringResource(Res.string.clear)) { select(1) }
             else -> PullToRefreshBox(refreshing, {
-                if (!refreshing && !state.canScrollBackward) refreshing = true
+                if (!refreshing && !state.canScrollBackward) {
+                    refreshing = true
+                    feed.load(source, refresh = true)
+                }
             }, Modifier.fillMaxSize()) {
-                PhotoGrid(List(16) { photos[it % photos.size] }, state, false, open)
+                PhotoGrid(photos.map(data::preview), state, false) { open(photos[it]) }
             }
         }
     }

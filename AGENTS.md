@@ -4,7 +4,7 @@
 
 FramePick uses Kotlin Multiplatform and Compose Multiplatform for Android and iOS.
 
-- Put shared logic and UI in `shared/src/commonMain/kotlin/com/song/framepick/`. Start with `App.kt` for the root composable. Store shared assets in `shared/src/commonMain/composeResources/`.
+- Put shared logic and UI in `shared/src/commonMain/kotlin/com/song/framepick/`. Start with `app/App.kt` for the root composable. Store shared assets in `shared/src/commonMain/composeResources/`.
 - Keep platform APIs in `shared/src/androidMain/` or `shared/src/iosMain/`. Follow the `Platform.kt`, `Platform.android.kt`, and `Platform.ios.kt` pattern for platform implementations.
 - Android starts in `androidApp/src/main/kotlin/com/song/framepick/MainActivity.kt`. Android resources live in `androidApp/src/main/res/`.
 - In `iosApp/iosApp/`, SwiftUI’s `ContentView.swift` hosts the shared Compose view through `MainViewController.kt`. Store native assets in `Assets.xcassets/`.

@@ -1,4 +1,4 @@
-package com.song.framepick
+package com.song.framepick.core.designsystem
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -87,6 +87,12 @@ internal fun Action(symbol: Symbol, label: StringResource, enabled: Boolean = tr
 @Composable
 internal fun Photo(id: Int, modifier: Modifier, open: (() -> Unit)? = null) {
     val interaction = if (open == null) Modifier else Modifier.clickable(role = Role.Button, onClick = open)
+    if (id !in samples.indices) {
+        Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+            Text(stringResource(Res.string.failed))
+        }
+        return
+    }
     Image(painterResource(samples[id]), if (open == null) null else stringResource(titles[id]),
         modifier.background(MaterialTheme.colorScheme.surfaceVariant).then(interaction),
         contentScale = ContentScale.Crop)

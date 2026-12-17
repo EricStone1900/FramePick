@@ -33,22 +33,26 @@ simulator name from `xcrun simctl list devices available`:
 
 ```sh
 xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
-  -derivedDataPath build/Stage02 -destination 'platform=iOS Simulator,name=iPhone 17' build
+  -derivedDataPath build/Stage03 -destination 'platform=iOS Simulator,name=iPhone 17' build
 ```
 
-## Try the local prototype
+## Try the offline demo
+
+Debug restores the local demo account or starts with A. Release shows an
+unavailable message until an authorized provider is configured.
 
 - Scroll to collapse the header. Search for `tablet` in English or `耳机` in
   Simplified Chinese (China). An unmatched query offers a clear action.
 - Open a photo, zoom with a pinch or the + and − controls, then choose
   **Collect**. Closing **New collection** returns to the picker. Collections
-  live in memory and reset on restart.
+  persist in a private, versioned demo snapshot across launches.
 - Open the menu for reduced motion and a simulated loading error. Use
   **Retry** to restore the feed. The diamond opens four sample tabs. Each
   remembers its own list and photo until the tab container closes.
 
-The prototype repeats four bundled preview images. Sorting, refresh and error
-states use local fixtures.
+Search for `photo` to page through 41 IDs backed by four local images.
+One entry deliberately simulates a missing image. The discovery tabs
+remain a navigation prototype.
 
 ## Verify shared code
 

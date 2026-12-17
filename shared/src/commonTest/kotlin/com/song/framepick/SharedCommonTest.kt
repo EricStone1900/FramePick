@@ -1,5 +1,6 @@
 package com.song.framepick
 
+import com.song.framepick.app.Scene
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

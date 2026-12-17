@@ -4,4 +4,6 @@
     <string name="show_dusk">Show dusk</string>
     <string name="show_daylight">Show daylight</string>
     <string name="lake">Mountain lake</string>
+    <string name="live_unavailable">Live service unavailable</string>
+    <string name="demo_data">Demo data</string>
 </resources>

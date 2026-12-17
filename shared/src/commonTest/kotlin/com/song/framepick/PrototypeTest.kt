@@ -3,6 +3,11 @@ package com.song.framepick
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import kotlin.test.*
+import com.song.framepick.feature.home.span
+import com.song.framepick.feature.photo.Zoom
+import com.song.framepick.feature.collection.Panel
+import com.song.framepick.data.mock.MockStore
+import kotlinx.coroutines.test.runTest
 
 class PrototypeTest {
     private val viewport = Size(200f, 200f)
@@ -29,10 +34,16 @@ class PrototypeTest {
     }
 
     @Test
-    fun newAlbumIsEmptyUntilSelected() {
-        val album = Album("Lake", emptyList(), true)
-        assertEquals(listOf(1), album.toggle(1).ids)
-        assertEquals(album, album.toggle(1).toggle(1))
+    fun newAlbumIsEmptyUntilSelected() = runTest {
+        val store = MockStore(TestDisk())
+        val s = store.authorize("A")
+        val id = store.create(s, "one", "Lake", "", true)
+        val album = store.get(s, id)
+        assertTrue(album.ids.isEmpty())
+        store.member(s, id, "P", true)
+        assertEquals(listOf("P"), store.get(s, id).ids)
+        store.member(s, id, "P", false)
+        assertEquals(album, store.get(s, id))
     }
 
     @Test

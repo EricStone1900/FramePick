@@ -1,6 +1,13 @@
-package com.song.framepick
+package com.song.framepick.app
 
+import com.song.framepick.core.designsystem.*
 import androidx.compose.animation.core.*
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.song.framepick.feature.photo.Viewer
+import com.song.framepick.feature.collection.*
+import com.song.framepick.domain.*
+import com.song.framepick.feature.home.*
+import com.song.framepick.feature.preview
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
@@ -36,37 +43,64 @@ internal enum class Scene {
 }
 
 @Composable
-fun App() {
+internal fun App(mode: Mode) {
+    if (mode == Mode.Live) {
+        FrameTheme(false) {
+            Surface(Modifier.fillMaxSize()) {
+                Box(contentAlignment = Alignment.Center) { Text(stringResource(Res.string.live_unavailable)) }
+            }
+        }
+        return
+    }
+    val graph = viewModel<AppServices> { AppServices(mode) }.graph
+    val model = viewModel<HomeModel> { HomeModel(graph.koin.get(), graph.koin.get(), graph.koin.get()) }
+    val library by model.library.collectAsState()
+    val timeline by model.timeline.collectAsState()
+    val failure by model.failure.collectAsState()
+    val data = library
+    val feed = timeline
+    if (data == null || feed == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            if (failure == null) CircularProgressIndicator()
+            else Button(onClick = model::start) { Text(stringResource(Res.string.retry)) }
+        }
+        return
+    }
+    key(data.session) { Home(model, feed, data) }
+}
+
+@Composable
+private fun Home(model: HomeModel, feed: Timeline, data: Library) {
     var reduced by rememberSaveable { mutableStateOf(false) }
     var menu by rememberSaveable { mutableStateOf(false) }
     var failed by rememberSaveable { mutableStateOf(false) }
     var tabs by rememberSaveable { mutableStateOf(false) }
-    var detail by rememberSaveable { mutableIntStateOf(-1) }
+    var detail by rememberSaveable { mutableStateOf("") }
     var panel by remember { mutableStateOf(Panel.CLOSED) }
-    val initial = stringResource(Res.string.studio)
-    val albums = remember { mutableStateListOf(Album(initial, listOf(1, 2, 3))) }
+    val error by model.failure.collectAsState()
+    val busy by model.busy.collectAsState()
     val state = rememberLazyGridState()
     val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val message = stringResource(Res.string.refreshed)
     val holder = rememberSaveableStateHolder()
-    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), menu || detail >= 0) {
+    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), menu || detail.isNotEmpty()) {
         when {
             panel != Panel.CLOSED -> panel = panel.back()
             menu -> menu = false
-            else -> detail = -1
+            else -> detail = ""
         }
     }
     FrameTheme(reduced) {
         Surface(Modifier.fillMaxSize()) {
             when {
                 tabs -> Discovery { tabs = false }
-                detail >= 0 -> Viewer(detail, { detail = -1 }, { panel = Panel.PICK })
+                detail.isNotEmpty() -> Viewer(data.preview(detail), { detail = "" }, { panel = Panel.PICK })
                 else -> holder.SaveableStateProvider("home") {
                     val progress by animateFloatAsState(if (menu) 1f else 0f, tween(if (reduced) 0 else transitionMillis))
                     Box(Modifier.fillMaxSize().safeDrawingPadding().clipToBounds()) {
                         if (menu || progress > 0) {
-                            Sidebar(albums.first(), reduced, { reduced = it }, { menu = false }) {
+                            Sidebar(data, reduced, { reduced = it }, { menu = false }) {
                                 menu = false
                                 failed = true
                             }
@@ -80,7 +114,7 @@ fun App() {
                             .then(if (menu) Modifier.clearAndSetSemantics {} else Modifier),
                             contentAlignment = Alignment.TopCenter) {
                             Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) {
-                                Feed(state, failed, { menu = true }, { failed = false }, {
+                                Feed(feed, data, state, failed, { menu = true }, { failed = false }, {
                                     scope.launch { snack.showSnackbar(message) }
                                 }) { detail = it }
                                 Box(Modifier.align(Alignment.BottomEnd).padding(24.dp)
@@ -98,13 +132,20 @@ fun App() {
                     }
                 }
             }
-            if (panel != Panel.CLOSED) Collections(panel, { panel = it }, albums, detail)
+            if (panel != Panel.CLOSED) Collections(panel, { panel = it }, data, detail, busy, model::create, model::member)
+            if (error != null) {
+                AlertDialog(onDismissRequest = { model.dismissError() },
+                    text = { Text(stringResource(Res.string.failed)) },
+                    confirmButton = { TextButton(onClick = { model.dismissError() }) {
+                        Text(stringResource(Res.string.close))
+                    } })
+            }
         }
     }
 }
 
 @Composable
-private fun Sidebar(album: Album, reduced: Boolean, motion: (Boolean) -> Unit, close: () -> Unit, fail: () -> Unit) {
+private fun Sidebar(data: Library, reduced: Boolean, motion: (Boolean) -> Unit, close: () -> Unit, fail: () -> Unit) {
     var scene by remember { mutableStateOf(Scene.DAYLIGHT) }
     Column(Modifier.fillMaxSize().pointerInput(Unit) {
         var dx = 0f
@@ -116,8 +157,10 @@ private fun Sidebar(album: Album, reduced: Boolean, motion: (Boolean) -> Unit, c
             Action(Symbol.CLOSE, Res.string.close, run = close)
         }
         Text(stringResource(Res.string.preview), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Cover(album.ids, Modifier.fillMaxWidth(.8f).height(130.dp))
-        Text(album.name)
+        data.albums.firstOrNull()?.let { album ->
+            Cover(album.ids.map(data::preview), Modifier.fillMaxWidth(.8f).height(130.dp))
+            Text(album.name)
+        }
         Row(Modifier.fillMaxWidth(.8f), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(Res.string.reduce), Modifier.weight(1f))
             val label = stringResource(Res.string.reduce)
@@ -153,7 +196,7 @@ private fun Discovery(close: () -> Unit) {
                         Text(stringResource(pages[tab]), style = MaterialTheme.typography.headlineMedium)
                     }
                     Text(stringResource(Res.string.preview), Modifier.padding(margin))
-                    PhotoGrid(List(20) { (it + tab) % 4 }, grid, true) { photo = it }
+                    PhotoGrid(List(20) { (it + tab) % 4 }, grid, true) { photo = (it + tab) % 4 }
                 }
             }
         }

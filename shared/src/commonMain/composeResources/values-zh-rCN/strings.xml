@@ -4,4 +4,6 @@
     <string name="show_dusk">切换到黄昏</string>
     <string name="show_daylight">切换到白昼</string>
     <string name="lake">山间湖泊</string>
+    <string name="live_unavailable">正式服务暂不可用</string>
+    <string name="demo_data">演示数据</string>
 </resources>

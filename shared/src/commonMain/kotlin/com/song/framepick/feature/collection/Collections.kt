@@ -1,5 +1,6 @@
-package com.song.framepick
+package com.song.framepick.feature.collection
 
+import com.song.framepick.core.designsystem.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
@@ -14,19 +15,22 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import framepick.shared.generated.resources.*
 import org.jetbrains.compose.resources.*
+import com.song.framepick.domain.Library
+import com.song.framepick.feature.preview
 
 internal enum class Panel {
     CLOSED, PICK, CREATE;
     fun back() = if (this == CREATE) PICK else CLOSED
 }
 
-internal data class Album(val name: String, val ids: List<Int>, val private: Boolean = false) {
-    fun toggle(id: Int) = copy(ids = if (id in ids) ids - id else listOf(id) + ids)
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun Collections(panel: Panel, change: (Panel) -> Unit, albums: MutableList<Album>, id: Int) {
+internal fun Collections(
+    panel: Panel, change: (Panel) -> Unit, data: Library, id: String, busy: Boolean,
+    create: (String, Boolean, () -> Unit) -> Unit,
+    member: (String, String, Boolean, () -> Unit) -> Unit
+) {
+    val albums = data.albums
     val creating = panel == Panel.CREATE
     var message by remember { mutableStateOf<StringResource?>(null) }
     var name by rememberSaveable { mutableStateOf("") }
@@ -61,20 +65,22 @@ internal fun Collections(panel: Panel, change: (Panel) -> Unit, albums: MutableL
                         Text(stringResource(Res.string.private_label))
                     }
                     Button(onClick = {
-                        albums.add(0, Album(name.trim(), emptyList(), locked))
-                        message = Res.string.saved
-                        back()
-                    }, enabled = name.isNotBlank() && !duplicate) { Text(stringResource(Res.string.add)) }
+                        create(name.trim(), locked) {
+                            message = Res.string.saved
+                            back()
+                        }
+                    }, enabled = !busy && name.isNotBlank() && !duplicate) { Text(stringResource(Res.string.add)) }
                 } else {
                     Button(onClick = { change(Panel.CREATE) }) { Text(stringResource(Res.string.create)) }
                     message?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.tertiary) }
-                    albums.forEachIndexed { index, album ->
+                    albums.forEach { album ->
                         val checked = id in album.ids
-                        Row(Modifier.fillMaxWidth().heightIn(min = 94.dp).toggleable(checked, role = Role.Checkbox) {
-                            albums[index] = album.toggle(id)
-                            message = if (checked) Res.string.removed else Res.string.added
+                        Row(Modifier.fillMaxWidth().heightIn(min = 94.dp).toggleable(checked, enabled = !busy, role = Role.Checkbox) {
+                            member(album.id, id, !checked) {
+                                message = if (checked) Res.string.removed else Res.string.added
+                            }
                         }, verticalAlignment = Alignment.CenterVertically) {
-                            Cover(album.ids, Modifier.size(84.dp, 64.dp))
+                            Cover(album.ids.map(data::preview), Modifier.size(84.dp, 64.dp))
                             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                 Text(album.name)
                                 Text(stringResource(Res.string.count, album.ids.size))

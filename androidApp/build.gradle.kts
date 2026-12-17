@@ -20,6 +20,7 @@ dependencies {
 }
 
 android {
+    buildFeatures { buildConfig = true }
     namespace = "com.song.framepick"
     compileSdk {
         version = release(libs.versions.android.compileSdk.get().toInt()) {
