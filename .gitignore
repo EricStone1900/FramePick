@@ -1,0 +1,47 @@
+*.iml
+.kotlin
+.gradle
+**/build/
+xcuserdata
+!src/**/build/
+local.properties
+.idea
+.DS_Store
+captures
+.externalNativeBuild
+.cxx
+*.xcodeproj/*
+!*.xcodeproj/project.pbxproj
+!*.xcodeproj/xcshareddata/
+!*.xcodeproj/project.xcworkspace/
+!*.xcworkspace/contents.xcworkspacedata
+**/xcshareddata/WorkspaceSettings.xcsettings
+node_modules/
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+*.provisionprofile
+*.pem
+*.key
+APIKeys/
+config.json
+
+# Xcode and Swift package artifacts
+DerivedData/
+**/DerivedData/
+Pods/
+.swiftpm/
+*.xcuserstate
+
+# Common editor and OS files
+.vscode/
+.fleet/
+*.swp
+*.swo
+Thumbs.db
