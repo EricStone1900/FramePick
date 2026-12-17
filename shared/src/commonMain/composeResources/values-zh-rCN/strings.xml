@@ -1,0 +1,7 @@
+<resources>
+    <string name="daylight">白昼</string>
+    <string name="dusk">黄昏</string>
+    <string name="show_dusk">切换到黄昏</string>
+    <string name="show_daylight">切换到白昼</string>
+    <string name="lake">山间湖泊</string>
+</resources>

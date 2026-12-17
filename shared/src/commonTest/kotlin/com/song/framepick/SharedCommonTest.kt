@@ -6,7 +6,12 @@ import kotlin.test.assertEquals
 class SharedCommonTest {
 
     @Test
-    fun example() {
-        assertEquals(3, 1 + 2)
+    fun daylightSwitchesToDusk() {
+        assertEquals(Scene.DUSK, Scene.DAYLIGHT.toggle())
+    }
+
+    @Test
+    fun secondTapRestoresDaylight() {
+        assertEquals(Scene.DAYLIGHT, Scene.DAYLIGHT.toggle().toggle())
     }
 }

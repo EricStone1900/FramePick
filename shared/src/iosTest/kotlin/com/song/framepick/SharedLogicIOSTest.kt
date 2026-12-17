@@ -1,12 +1,12 @@
 package com.song.framepick
 
 import kotlin.test.Test
-import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 class SharedLogicIOSTest {
 
     @Test
-    fun example() {
-        assertEquals(3, 1 + 2)
+    fun resolvesIosPlatform() {
+        assertIs<IOSPlatform>(getPlatform())
     }
 }

@@ -1,12 +1,12 @@
 package com.song.framepick
 
 import kotlin.test.Test
-import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 class SharedLogicAndroidHostTest {
 
     @Test
-    fun example() {
-        assertEquals(3, 1 + 2)
+    fun resolvesAndroidPlatform() {
+        assertIs<AndroidPlatform>(getPlatform())
     }
 }
