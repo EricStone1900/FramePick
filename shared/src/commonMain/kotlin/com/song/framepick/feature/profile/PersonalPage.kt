@@ -18,6 +18,7 @@ import com.song.framepick.core.designsystem.*
 import com.song.framepick.domain.*
 import com.song.framepick.feature.home.PhotoGrid
 import com.song.framepick.feature.preview
+import com.song.framepick.feature.collection.AlbumCard
 import framepick.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -113,13 +114,8 @@ internal fun PersonalPage(model: ProfileModel, data: Library, mine: Boolean, clo
                     } else if (section == Section.ALBUMS) {
                         val rows = state.ids.mapNotNull { id -> data.albums.find { it.id == id } }
                         LazyVerticalGrid(GridCells.Fixed(1), state = grid, contentPadding = PaddingValues(margin)) {
-                            items(rows, key = { it.id }) { row ->
-                                Column(Modifier.clickable { album(row.id) }.padding(bottom = 20.dp)) {
-                                    Cover(row.ids.map(data::preview), Modifier.fillMaxWidth().height(180.dp))
-                                    Text((if (row.private) "🔒 " else "") + row.name,
-                                        style = MaterialTheme.typography.titleLarge)
-                                    Text(photoCount(row.ids.size))
-                                }
+                            itemsIndexed(rows, key = { _, row -> row.id }) { i, row ->
+                                AlbumCard(row, data, i, album)
                             }
                         }
                     } else {

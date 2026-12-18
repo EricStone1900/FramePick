@@ -1,0 +1,26 @@
+<resources>
+    <string name="shop_home">首页</string>
+    <string name="shop_all">所有商品</string>
+    <string name="official">官方制作</string>
+    <string name="community">同人周边</string>
+    <string name="featured">精选</string>
+    <string name="sold_out">售罄</string>
+    <string name="available">在售</string>
+    <string name="shop_desc">厚实的法式毛圈棉搭配同色印花。纽约与蒙特利尔设计，加拿大制作。</string>
+    <string name="size_label">尺码</string>
+    <string name="quantity">数量</string>
+    <string name="cart_demo">加入购物车 · 仅演示</string>
+    <string name="wall_lock">锁屏</string>
+    <string name="load_more">继续加载</string>
+    <string name="no_wall">没有匹配的壁纸</string>
+    <string name="public_intro">浏览社区精选的摄影故事</string>
+    <string name="business_images">商务图片</string>
+    <string name="tech_images">科技图片</string>
+    <string name="business_intro">办公空间、团队协作和工作日常。</string>
+    <string name="tech_intro">探索连接世界的设备与工具。</string>
+    <string name="office_tags">办公室    工作</string>
+    <string name="phone_tags">iPad    手机</string>
+    <string name="more_topics">查看更多</string>
+    <string name="celebration">庆典</string>
+    <string name="colors_group">色彩</string>
+</resources>

@@ -1,0 +1,26 @@
+<resources>
+    <string name="shop_home">Home</string>
+    <string name="shop_all">All products</string>
+    <string name="official">Official</string>
+    <string name="community">Fan made</string>
+    <string name="featured">Featured</string>
+    <string name="sold_out">Sold out</string>
+    <string name="available">In stock</string>
+    <string name="shop_desc">Heavyweight French terry cotton with a tonal print. Designed in New York and Montréal, made in Canada.</string>
+    <string name="size_label">Size</string>
+    <string name="quantity">Quantity</string>
+    <string name="cart_demo">Add to cart · Demo only</string>
+    <string name="wall_lock">Lock screen</string>
+    <string name="load_more">Load more</string>
+    <string name="no_wall">No matching wallpapers</string>
+    <string name="public_intro">Photo stories curated by the community</string>
+    <string name="business_images">Business images</string>
+    <string name="tech_images">Technology images</string>
+    <string name="business_intro">Workspaces, meetings and everyday office life.</string>
+    <string name="tech_intro">Devices and tools for a connected world.</string>
+    <string name="office_tags">Office    Work</string>
+    <string name="phone_tags">iPad    Phone</string>
+    <string name="more_topics">View more</string>
+    <string name="celebration">Celebration</string>
+    <string name="colors_group">Colors</string>
+</resources>

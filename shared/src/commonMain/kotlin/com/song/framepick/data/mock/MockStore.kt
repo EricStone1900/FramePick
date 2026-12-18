@@ -157,7 +157,7 @@ internal class MockStore(
             is Query.Topic -> seed.photos.filter { it.topic == query.slug }.map { it.id }
             is Query.Search -> seed.search(query.term)
         }
-        slice(ids, offset, f.empty)
+        slice(ids, offset, f.empty, if (query == Query.Wallpaper) 30 else 20)
     }
 
     override suspend fun stats(session: Session, id: String) = request(session) { view, _ ->

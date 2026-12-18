@@ -49,12 +49,12 @@ unavailable message until an authorized provider is configured.
   **Collect**. Closing **New collection** returns to the picker. Collections
   persist in a private, versioned demo snapshot across launches.
 - Open the menu to switch between collections and likes or log out.
-  Choose **Fail next page once**, scroll to the end and tap **Retry**. The diamond opens four sample tabs. Each
-  remembers its own list and photo until the tab container closes.
+  Choose **Fail next page once**, scroll to the end and tap **Retry**. The diamond opens the shop, wallpapers,
+  public collections and Explore. Each tab keeps its own navigation stack
+  until you close the container.
 
 Search for `photo` to page through 41 IDs backed by four local images.
-One entry deliberately simulates a missing image. The discovery tabs
-remain a navigation prototype.
+One entry deliberately simulates a missing image.
 
 ## Photo details
 
@@ -68,8 +68,8 @@ the FramePick album when full library access is already available.
 
 From a feed photo, choose **Collect**. A check mark indicates membership.
 Use **New collection** to enter a name, optional description and privacy setting.
-Select the new row to add the current photo. Use the diamond and open
-**Collections** in the demo to preview a public collection or your newest one.
+Select the new row to add the current photo. Open **Profile** for your own collections.
+The diamond opens **Collections** for public albums only.
 
 ## Profile and sidebar
 
@@ -82,6 +82,17 @@ library.
 Careers, Help center and Made with FramePick show offline examples only.
 Agreements contains historical English and Simplified Chinese samples for
 UI testing. Replace these texts before releasing a live service.
+
+## Shop and discovery
+
+The shop displays three sample products. Choose a size and a positive quantity.
+The cart and the diamond plus button are disabled. Wallpapers loads 30 photos
+per page and filters the loaded list locally. Select **All** to see every loaded
+photo, including entries without dimensions. **4K** requires a landscape image
+at least 3840 by 2160 pixels.
+
+In **Explore**, choose **Popular** to sample up to five collections per topic.
+Each group can retry independently. The topic cards are display only.
 
 ## Verify shared code
 

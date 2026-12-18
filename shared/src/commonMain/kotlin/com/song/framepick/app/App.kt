@@ -3,6 +3,7 @@ package com.song.framepick.app
 import com.song.framepick.core.designsystem.*
 import com.song.framepick.feature.auth.*
 import com.song.framepick.feature.profile.*
+import com.song.framepick.feature.discovery.*
 import com.song.framepick.data.mock.DemoSignIn
 import com.song.framepick.data.mock.MockStore
 import androidx.navigation.compose.*
@@ -107,18 +108,23 @@ internal fun App(mode: Mode, actions: SystemActions) {
                         AlbumDetail(model, current, { nav.popBackStack() }) { nav.navigate(Picture(it)) }
                     }
                     composable<Discover> {
-                        Discovery({ nav.popBackStack() }) {
-                            if (mode is Mode.Demo) {
-                                TextButton(onClick = { nav.navigate(AlbumRoute("public0")) }) {
-                                    Text(stringResource(Res.string.collection_preview))
-                                }
-                                current.albums.firstOrNull()?.let { album ->
-                                    TextButton(onClick = { nav.navigate(AlbumRoute(album.id)) }) {
-                                        Text(stringResource(Res.string.my_preview) + " · " + album.name)
-                                    }
-                                }
-                            }
+                        val model = viewModel<DiscoveryModel> {
+                            DiscoveryModel(ready.session, repository, graph.koin.get(), graph.koin.get())
                         }
+                        DiscoveryTabs(model, current, { nav.popBackStack() },
+                            album = { id, up, open ->
+                                val albumModel = viewModel<AlbumModel> {
+                                    AlbumModel(id, ready.session, repository, graph.koin.get(), graph.koin.get())
+                                }
+                                AlbumDetail(albumModel, current, up, open)
+                            },
+                            picture = { id, up ->
+                                val picker = viewModel<PickerModel> { PickerModel(graph.koin.get(), ready.session, id) }
+                                val photo = viewModel<PhotoModel> {
+                                    PhotoModel(graph.koin.get(), repository, ready.session, id)
+                                }
+                                Detail(picker, current, id, photo, actions, up)
+                            })
                     }
                 }
             }
@@ -268,42 +274,5 @@ private fun Sidebar(data: Library, reduced: Boolean, motion: (Boolean) -> Unit, 
         }
         TextButton(onClick = fail) { Text(stringResource(Res.string.append_demo)) }
         TextButton(onClick = { logout(true) }) { Text(stringResource(Res.string.expire_demo)) }
-    }
-}
-
-@Composable
-private fun Discovery(close: () -> Unit, preview: @Composable () -> Unit) {
-    val pages = listOf(Res.string.shop, Res.string.wallpaper, Res.string.collections, Res.string.explore)
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    val holder = rememberSaveableStateHolder()
-    Column(Modifier.safeDrawingPadding()) {
-        Box(Modifier.weight(1f)) {
-            holder.SaveableStateProvider(tab) {
-                val grid = rememberLazyGridState()
-                var photo by rememberSaveable { mutableIntStateOf(-1) }
-                fun up() { if (photo >= 0) photo = -1 else close() }
-                NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None)) { up() }
-                if (photo >= 0) Viewer(photo, { up() }, null)
-                else Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Action(Symbol.CLOSE, Res.string.close, run = close)
-                        Text(stringResource(pages[tab]), style = MaterialTheme.typography.headlineMedium)
-                    }
-                    Text(stringResource(Res.string.preview), Modifier.padding(margin))
-                    if (tab == 2) preview()
-                    PhotoGrid(List(20) { (it + tab) % 4 }, grid, true) { photo = (it + tab) % 4 }
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-            pages.forEachIndexed { i, title ->
-                TextButton(onClick = { tab = i }, modifier = Modifier.heightIn(min = touch).semantics { selected = tab == i }) {
-                    Text(stringResource(title), color = if (tab == i) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                        textDecoration = if (tab == i) androidx.compose.ui.text.style.TextDecoration.Underline else null)
-                }
-            }
-            Action(Symbol.ADD, Res.string.plus, false) {}
-        }
     }
 }
