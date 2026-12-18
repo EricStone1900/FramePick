@@ -1,6 +1,12 @@
 package com.song.framepick.app
 
 import com.song.framepick.core.designsystem.*
+import com.song.framepick.feature.auth.*
+import com.song.framepick.data.mock.DemoSignIn
+import com.song.framepick.data.mock.MockStore
+import androidx.navigation.compose.*
+import androidx.navigation.toRoute
+import kotlinx.serialization.Serializable
 import androidx.compose.animation.core.*
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.song.framepick.feature.photo.Viewer
@@ -24,7 +30,6 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -34,7 +39,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import framepick.shared.generated.resources.*
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 internal enum class Scene {
@@ -53,100 +57,126 @@ internal fun App(mode: Mode) {
         return
     }
     val graph = viewModel<AppServices> { AppServices(mode) }.graph
-    val model = viewModel<HomeModel> { HomeModel(graph.koin.get(), graph.koin.get(), graph.koin.get()) }
-    val library by model.library.collectAsState()
-    val timeline by model.timeline.collectAsState()
-    val failure by model.failure.collectAsState()
-    val data = library
-    val feed = timeline
-    if (data == null || feed == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            if (failure == null) CircularProgressIndicator()
-            else Button(onClick = model::start) { Text(stringResource(Res.string.retry)) }
-        }
-        return
+    val auth = viewModel<SessionModel> {
+        SessionModel(graph.koin.get(), graph.koin.get(), { DemoSignIn(graph.koin.get(), it) })
     }
-    key(data.session) { Home(model, feed, data) }
+    val gate by auth.gate.collectAsState()
+    val ready = gate as? Gate.Ready
+    FrameTheme(false) {
+        Surface(Modifier.fillMaxSize()) {
+            if (ready == null) Login(gate, auth)
+            else key(ready.session) {
+                val nav = rememberNavController()
+                val repository = graph.koin.get<SessionRepository>()
+                val data by repository.library.collectAsState()
+                val current = data?.takeIf { it.session == ready.session }
+                if (current != null) NavHost(nav, startDestination = Photos) {
+                    composable<Photos> {
+                        val model = viewModel<HomeModel> {
+                            HomeModel(ready.session, repository, graph.koin.get(), graph.koin.get())
+                        }
+                        Home(model.timeline, current, auth::logout,
+                            { graph.koin.get<MockStore>().failNextAppend(ready.session) },
+                            { nav.navigate(Picture(it)) }, { nav.navigate(Discover) })
+                    }
+                    composable<Picture> { entry ->
+                        val owner = remember(entry) { nav.getBackStackEntry<Photos>() }
+                        val model = viewModel<HomeModel>(viewModelStoreOwner = owner) {
+                            HomeModel(ready.session, repository, graph.koin.get(), graph.koin.get())
+                        }
+                        Detail(model, current, entry.toRoute<Picture>().id) { nav.popBackStack() }
+                    }
+                    composable<Discover> { Discovery { nav.popBackStack() } }
+                }
+            }
+        }
+    }
 }
 
+@Serializable private data object Photos
+@Serializable private data class Picture(val id: String)
+@Serializable private data object Discover
+
 @Composable
-private fun Home(model: HomeModel, feed: Timeline, data: Library) {
-    var reduced by rememberSaveable { mutableStateOf(false) }
-    var menu by rememberSaveable { mutableStateOf(false) }
-    var failed by rememberSaveable { mutableStateOf(false) }
-    var tabs by rememberSaveable { mutableStateOf(false) }
-    var detail by rememberSaveable { mutableStateOf("") }
+private fun Detail(model: HomeModel, data: Library, detail: String, close: () -> Unit) {
     var panel by remember { mutableStateOf(Panel.CLOSED) }
     val error by model.failure.collectAsState()
     val busy by model.busy.collectAsState()
+    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), panel != Panel.CLOSED) {
+        panel = panel.back()
+    }
+    Viewer(data.preview(detail), close, { panel = Panel.PICK })
+    if (panel != Panel.CLOSED) Collections(panel, { panel = it }, data, detail, busy, model::create, model::member)
+    if (error != null) {
+        AlertDialog(onDismissRequest = model::dismissError,
+            text = { Text(stringResource(Res.string.failed)) },
+            confirmButton = { TextButton(onClick = model::dismissError) { Text(stringResource(Res.string.close)) } })
+    }
+}
+
+@Composable
+private fun Home(feed: Timeline, data: Library, logout: (Boolean) -> Unit,
+                 failNext: () -> Unit, open: (String) -> Unit, discover: () -> Unit) {
+    var reduced by rememberSaveable { mutableStateOf(false) }
+    var menu by rememberSaveable { mutableStateOf(false) }
     val state = rememberLazyGridState()
     val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val message = stringResource(Res.string.refreshed)
-    val holder = rememberSaveableStateHolder()
-    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), menu || detail.isNotEmpty()) {
-        when {
-            panel != Panel.CLOSED -> panel = panel.back()
-            menu -> menu = false
-            else -> detail = ""
-        }
-    }
+    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), menu) { menu = false }
     FrameTheme(reduced) {
         Surface(Modifier.fillMaxSize()) {
-            when {
-                tabs -> Discovery { tabs = false }
-                detail.isNotEmpty() -> Viewer(data.preview(detail), { detail = "" }, { panel = Panel.PICK })
-                else -> holder.SaveableStateProvider("home") {
-                    val progress by animateFloatAsState(if (menu) 1f else 0f, tween(if (reduced) 0 else transitionMillis))
-                    Box(Modifier.fillMaxSize().safeDrawingPadding().clipToBounds()) {
-                        if (menu || progress > 0) {
-                            Sidebar(data, reduced, { reduced = it }, { menu = false }) {
-                                menu = false
-                                failed = true
-                            }
-                        }
-                        Box(Modifier.fillMaxSize().graphicsLayer {
-                            translationX = size.width * .77f * progress
-                            scaleX = 1 - .2f * progress
-                            scaleY = scaleX
-                        }.shadow(if (menu) 12.dp else 0.dp, RoundedCornerShape((progress * 22).dp))
-                            .background(MaterialTheme.colorScheme.surface)
-                            .then(if (menu) Modifier.clearAndSetSemantics {} else Modifier),
-                            contentAlignment = Alignment.TopCenter) {
-                            Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) {
-                                Feed(feed, data, state, failed, { menu = true }, { failed = false }, {
-                                    scope.launch { snack.showSnackbar(message) }
-                                }) { detail = it }
-                                Box(Modifier.align(Alignment.BottomEnd).padding(24.dp)
-                                    .rotate(45f).background(MaterialTheme.colorScheme.primary)) {
-                                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimary) {
-                                        Box(Modifier.rotate(-45f)) {
-                                            Action(Symbol.GRID, Res.string.open_tabs) { tabs = true }
-                                        }
-                                    }
-                                }
-                                SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
-                            }
-                            if (menu) Box(Modifier.matchParentSize().clickable { menu = false })
-                        }
+            val progress by animateFloatAsState(if (menu) 1f else 0f, tween(if (reduced) 0 else transitionMillis))
+            Box(Modifier.fillMaxSize().safeDrawingPadding().clipToBounds()) {
+                if (menu || progress > 0) {
+                    Sidebar(data, reduced, { reduced = it }, { menu = false }, logout) {
+                        failNext()
+                        menu = false
                     }
                 }
-            }
-            if (panel != Panel.CLOSED) Collections(panel, { panel = it }, data, detail, busy, model::create, model::member)
-            if (error != null) {
-                AlertDialog(onDismissRequest = { model.dismissError() },
-                    text = { Text(stringResource(Res.string.failed)) },
-                    confirmButton = { TextButton(onClick = { model.dismissError() }) {
-                        Text(stringResource(Res.string.close))
-                    } })
+                Box(Modifier.fillMaxSize().graphicsLayer {
+                    translationX = size.width * .77f * progress
+                    scaleX = 1 - .2f * progress
+                    scaleY = scaleX
+                }.shadow(if (menu) 12.dp else 0.dp, RoundedCornerShape((progress * 22).dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .then(if (menu) Modifier.clearAndSetSemantics {} else Modifier),
+                    contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) {
+                        Feed(feed, data, state, { menu = true }, {
+                            scope.launch { snack.showSnackbar(message) }
+                        }, open)
+                        Box(Modifier.align(Alignment.BottomEnd).padding(24.dp)
+                            .rotate(45f).background(MaterialTheme.colorScheme.primary)) {
+                            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimary) {
+                                Box(Modifier.rotate(-45f)) {
+                                    Action(Symbol.GRID, Res.string.open_tabs, run = discover)
+                                }
+                            }
+                        }
+                        SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
+                    }
+                    if (menu) Box(Modifier.matchParentSize().clickable { menu = false })
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Sidebar(data: Library, reduced: Boolean, motion: (Boolean) -> Unit, close: () -> Unit, fail: () -> Unit) {
-    var scene by remember { mutableStateOf(Scene.DAYLIGHT) }
+private fun Sidebar(data: Library, reduced: Boolean, motion: (Boolean) -> Unit, close: () -> Unit, logout: (Boolean) -> Unit, fail: () -> Unit) {
+    var likes by remember { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf(false) }
+    if (confirm) {
+        AlertDialog(onDismissRequest = { confirm = false },
+            title = { Text(stringResource(Res.string.confirm_logout)) },
+            confirmButton = { TextButton(onClick = { logout(false) }) { Text(stringResource(Res.string.logout)) } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(Res.string.cancel)) } })
+    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+        Text("FRAMEPICK", Modifier.rotate(90f), color = MaterialTheme.colorScheme.onSurface.copy(alpha = .06f),
+            style = MaterialTheme.typography.headlineLarge)
+    }
     Column(Modifier.fillMaxSize().pointerInput(Unit) {
         var dx = 0f
         detectHorizontalDragGestures(onDragStart = { dx = 0f },
@@ -156,24 +186,53 @@ private fun Sidebar(data: Library, reduced: Boolean, motion: (Boolean) -> Unit, 
             Text(stringResource(Res.string.brand), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
             Action(Symbol.CLOSE, Res.string.close, run = close)
         }
-        Text(stringResource(Res.string.preview), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        data.albums.firstOrNull()?.let { album ->
-            Cover(album.ids.map(data::preview), Modifier.fillMaxWidth(.8f).height(130.dp))
-            Text(album.name)
+        Row(Modifier.fillMaxWidth(.82f), verticalAlignment = Alignment.CenterVertically) {
+            Surface(Modifier.size(48.dp), shape = androidx.compose.foundation.shape.CircleShape,
+                color = MaterialTheme.colorScheme.primary) {
+                Box(contentAlignment = Alignment.Center) { Text(data.session.user.id) }
+            }
+            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                Text(data.session.user.name, style = MaterialTheme.typography.titleLarge)
+                TextButton(enabled = false, onClick = {}) { Text(stringResource(Res.string.profile)) }
+            }
+            TextButton(onClick = { confirm = true }) { Text(stringResource(Res.string.logout)) }
+        }
+        Row(Modifier.fillMaxWidth(.82f)) {
+            listOf(Res.string.collections to data.albums.size, Res.string.likes to data.likes.size)
+                .forEachIndexed { index, (title, count) ->
+                    val active = likes == (index == 1)
+                    TextButton(onClick = { likes = index == 1 },
+                        modifier = Modifier.weight(1f).semantics { selected = active }) {
+                        Text(stringResource(title) + " · " + count,
+                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
+                    }
+                }
+        }
+        val album = data.albums.firstOrNull()
+        val photo = data.likes.firstOrNull()?.let(data.photos::get)
+        Column(Modifier.fillMaxWidth(.8f).heightIn(min = 195.dp)) {
+            if (!likes && album != null) {
+                Cover(album.ids.map(data::preview), Modifier.fillMaxWidth().height(145.dp))
+                Text(album.name, style = MaterialTheme.typography.titleLarge)
+                Text(data.session.user.name + " · " + stringResource(Res.string.count, album.ids.size))
+            } else if (likes && photo != null) {
+                com.song.framepick.core.designsystem.Photo(data.preview(photo.id), Modifier.fillMaxWidth().height(145.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(Modifier.size(32.dp), shape = androidx.compose.foundation.shape.CircleShape) {
+                        Box(contentAlignment = Alignment.Center) { Text(photo.author.take(1).uppercase()) }
+                    }
+                    Text(photo.author + " · " + stringResource(Res.string.count,
+                        data.photos.values.count { it.author == photo.author }) + " · " + (photo.camera ?: "—"))
+                }
+            } else Text(stringResource(Res.string.nothing))
         }
         Row(Modifier.fillMaxWidth(.8f), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(Res.string.reduce), Modifier.weight(1f))
             val label = stringResource(Res.string.reduce)
             Switch(reduced, motion, Modifier.semantics { contentDescription = label })
         }
-        TextButton(onClick = fail) { Text(stringResource(Res.string.sample_error)) }
-        Box(Modifier.size(96.dp, 66.dp).background(if (scene == Scene.DAYLIGHT)
-            Color(0xffabdbef) else Color(0xffcc806e))) {
-            Image(painterResource(Res.drawable.lake), stringResource(Res.string.lake))
-        }
-        TextButton(onClick = { scene = scene.toggle() }) {
-            Text(stringResource(if (scene == Scene.DAYLIGHT) Res.string.show_dusk else Res.string.show_daylight))
-        }
+        TextButton(onClick = fail) { Text(stringResource(Res.string.append_demo)) }
+        TextButton(onClick = { logout(true) }) { Text(stringResource(Res.string.expire_demo)) }
     }
 }
 

@@ -28,6 +28,11 @@ internal class MockStore(
     private var generation = 0L
     private var revision = 0L
     val fault = MutableStateFlow(Fault())
+    private val pendingFailure = MutableStateFlow<Session?>(null)
+
+    fun failNextAppend(session: Session) {
+        pendingFailure.value = session
+    }
 
     private suspend fun <T> storage(block: () -> T): T = withContext(io) {
         try {
@@ -46,6 +51,7 @@ internal class MockStore(
     }.also { snapshot = it }
 
     private fun publish(data: Snapshot, session: Session?) {
+        if (state.value?.session != session) pendingFailure.value = null
         snapshot = data
         state.value = session?.let {
             val owner = it.user.id
@@ -140,6 +146,7 @@ internal class MockStore(
     }
 
     override suspend fun page(session: Session, query: Query, offset: Int) = request(session) { view, f ->
+        if (offset > 0 && pendingFailure.compareAndSet(session, null)) throw Problem(Failure.OFFLINE)
         val ids = when (query) {
             Query.Popular -> seed.popular
             Query.Latest -> seed.latest

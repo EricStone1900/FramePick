@@ -1,0 +1,25 @@
+<resources>
+    <string name="login">Log in / Sign up</string>
+    <string name="choose_account">Choose a demo account</string>
+    <string name="cancel">Cancel</string>
+    <string name="expired">Session expired. Sign in again.</string>
+    <string name="login_failed">Could not load your account.</string>
+    <string name="logout">Log out</string>
+    <string name="confirm_logout">Log out of this account?</string>
+    <string name="likes">Likes</string>
+    <string name="profile">Profile</string>
+    <string name="nothing">Nothing here yet</string>
+    <string name="nature">Nature</string>
+    <string name="people">People</string>
+    <string name="street">Street photography</string>
+    <string name="culture">Arts &amp; Culture</string>
+    <string name="architecture">Architecture</string>
+    <string name="travel">Travel</string>
+    <string name="animals">Animals</string>
+    <string name="food">Food &amp; Drink</string>
+    <string name="sustainability">Sustainability</string>
+    <string name="expire_demo">Simulate expired session</string>
+    <string name="offline_demo">Simulate offline sign-in</string>
+    <string name="append_demo">Fail next page once</string>
+    <string name="more_failed">Could not load more photos</string>
+</resources>

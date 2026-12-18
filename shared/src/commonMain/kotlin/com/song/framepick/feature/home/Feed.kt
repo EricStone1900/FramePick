@@ -51,7 +51,7 @@ internal fun PhotoGrid(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun Feed(feed: Timeline, data: Library, state: LazyGridState, failed: Boolean, menu: () -> Unit, retry: () -> Unit,
+internal fun Feed(feed: Timeline, data: Library, state: LazyGridState, menu: () -> Unit,
                   refreshed: () -> Unit, open: (String) -> Unit) {
     var draft by rememberSaveable { mutableStateOf("") }
     var search by rememberSaveable { mutableStateOf(false) }
@@ -65,11 +65,16 @@ internal fun Feed(feed: Timeline, data: Library, state: LazyGridState, failed: B
         derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset >= threshold }
     }
     var focused by remember { mutableStateOf(false) }
-    val sources = listOf(Query.Popular, Query.Latest, Query.Topic("architecture"), Query.Topic("technology"))
+    val sources = listOf(Query.Popular, Query.Latest) + listOf(
+        "nature", "people", "street-photography", "arts-culture", "architecture",
+        "travel", "technology", "animals", "food-drink", "sustainability"
+    ).map { Query.Topic(it) }
     val source = page.query
     val segment = sources.indexOf(source)
     val compact = collapsed || search || focused || source is Query.Search
-    val options = listOf(Res.string.popular, Res.string.latest, Res.string.business, Res.string.tech)
+    val options = listOf(Res.string.popular, Res.string.latest, Res.string.nature,
+        Res.string.people, Res.string.street, Res.string.culture, Res.string.architecture, Res.string.travel,
+        Res.string.tech, Res.string.animals, Res.string.food, Res.string.sustainability)
     val photos = page.ids
     val tail = state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
     LaunchedEffect(tail, photos.size, page.loading, page.error) {
@@ -118,11 +123,12 @@ internal fun Feed(feed: Timeline, data: Library, state: LazyGridState, failed: B
                 Column(Modifier.padding(horizontal = margin, vertical = 20.dp)) {
                     Text(stringResource(Res.string.brand), style = MaterialTheme.typography.headlineLarge)
                     Spacer(Modifier.height(8.dp))
+                    Text(stringResource(Res.string.intro))
                     Text(stringResource(Res.string.demo_data), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp)) {
-                options.take(if (compact || segment > 1) 4 else 2).forEachIndexed { i, title ->
+                options.take(if (compact || segment > 1) options.size else 2).forEachIndexed { i, title ->
                     val active = segment == i
                     Box(Modifier.selectable(active, role = Role.Tab, onClick = { select(i) })
                         .heightIn(min = touch).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
@@ -135,15 +141,14 @@ internal fun Feed(feed: Timeline, data: Library, state: LazyGridState, failed: B
             }
         }
         when {
-            page.error != null -> Notice(stringResource(Res.string.failed), stringResource(Res.string.retry)) {
-                feed.load(source, refresh = photos.isEmpty())
-            }
-            failed -> Notice(stringResource(Res.string.failed), stringResource(Res.string.retry), retry)
-            loading -> Box(Modifier.fillMaxWidth().height(300.dp).background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator()
-                    Text(stringResource(Res.string.loading))
+            page.error != null && photos.isEmpty() ->
+                Notice(stringResource(Res.string.failed), stringResource(Res.string.retry)) {
+                    feed.load(source, refresh = true)
+                }
+            loading -> LazyVerticalGrid(GridCells.Fixed(2)) {
+                items(10, span = { GridItemSpan(span(it)) }) {
+                    Spacer(Modifier.fillMaxWidth().height(300.dp).padding(1.dp)
+                        .background(MaterialTheme.colorScheme.surfaceVariant))
                 }
             }
             photos.isEmpty() -> Notice(stringResource(Res.string.empty), stringResource(Res.string.clear)) { select(1) }
@@ -153,7 +158,14 @@ internal fun Feed(feed: Timeline, data: Library, state: LazyGridState, failed: B
                     feed.load(source, refresh = true)
                 }
             }, Modifier.fillMaxSize()) {
-                PhotoGrid(photos.map(data::preview), state, false) { open(photos[it]) }
+                Column {
+                    if (page.error != null) {
+                        TextButton(onClick = { feed.load(refresh = page.retryFirstPage) }) {
+                            Text(stringResource(if (page.retryFirstPage) Res.string.failed else Res.string.more_failed) + " · " + stringResource(Res.string.retry))
+                        }
+                    }
+                    PhotoGrid(photos.map(data::preview), state, false) { open(photos[it]) }
+                }
             }
         }
     }

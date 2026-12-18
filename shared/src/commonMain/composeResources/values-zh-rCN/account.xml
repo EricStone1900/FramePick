@@ -1,0 +1,25 @@
+<resources>
+    <string name="login">登录 / 注册</string>
+    <string name="choose_account">选择演示账号</string>
+    <string name="cancel">取消</string>
+    <string name="expired">会话已失效，请重新登录</string>
+    <string name="login_failed">暂时无法加载账号</string>
+    <string name="logout">退出登录</string>
+    <string name="confirm_logout">确认退出当前账号？</string>
+    <string name="likes">喜爱</string>
+    <string name="profile">个人中心</string>
+    <string name="nothing">暂无内容</string>
+    <string name="nature">自然</string>
+    <string name="people">人物</string>
+    <string name="street">街头摄影</string>
+    <string name="culture">艺术 &amp; 文化</string>
+    <string name="architecture">建筑</string>
+    <string name="travel">旅行</string>
+    <string name="animals">动物</string>
+    <string name="food">食物 &amp; 饮品</string>
+    <string name="sustainability">可持续发展</string>
+    <string name="expire_demo">模拟会话失效</string>
+    <string name="offline_demo">模拟断网登录</string>
+    <string name="append_demo">模拟下一页加载失败</string>
+    <string name="more_failed">加载更多照片失败</string>
+</resources>

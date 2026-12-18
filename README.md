@@ -38,7 +38,9 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug 
 
 ## Try the offline demo
 
-Debug restores the local demo account or starts with A. Release shows an
+Debug restores the local session after loading the profile. On first launch,
+choose **Log in / Sign up** and select Demo A or Demo B. The offline option
+fails once and retries with A. Release shows an
 unavailable message until an authorized provider is configured.
 
 - Scroll to collapse the header. Search for `tablet` in English or `耳机` in
@@ -46,8 +48,8 @@ unavailable message until an authorized provider is configured.
 - Open a photo, zoom with a pinch or the + and − controls, then choose
   **Collect**. Closing **New collection** returns to the picker. Collections
   persist in a private, versioned demo snapshot across launches.
-- Open the menu for reduced motion and a simulated loading error. Use
-  **Retry** to restore the feed. The diamond opens four sample tabs. Each
+- Open the menu to switch between collections and likes or log out.
+  Choose **Fail next page once**, scroll to the end and tap **Retry**. The diamond opens four sample tabs. Each
   remembers its own list and photo until the tab container closes.
 
 Search for `photo` to page through 41 IDs backed by four local images.

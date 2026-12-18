@@ -59,6 +59,7 @@ kotlin {
             implementation(libs.coil.network.ktor3)
 
             implementation(libs.navigation.event)
+            implementation(libs.routes)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)

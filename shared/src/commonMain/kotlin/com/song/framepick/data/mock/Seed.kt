@@ -29,7 +29,7 @@ internal class Seed(seed: Int = 1900) {
         Photo(if (i == 0) "P" else "P$i", if (i in 7..10) "A" else "artist",
             if (i == 5) "missing" else "sample${i % 4}", size.first, size.second,
             Stats(7 + i, if (i == 3) null else 100L, 0), if (i == 3) null else "f/2",
-            i == 4, topics[i % topics.size])
+            i == 4, topics[i % topics.size], if (i == 3) null else "Demo X1")
     }
     private val keywords = mapOf(
         "sample0" to "tablet 平板", "sample1" to "headphones 耳机",

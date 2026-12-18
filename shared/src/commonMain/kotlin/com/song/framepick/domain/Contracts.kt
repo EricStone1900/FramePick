@@ -6,7 +6,7 @@ internal data class User(val id: String, val name: String)
 internal data class Stats(val likes: Int, val views: Long?, val downloads: Long?)
 internal data class Photo(
     val id: String, val author: String, val image: String, val width: Int?, val height: Int?,
-    val stats: Stats, val exif: String?, val sponsored: Boolean, val topic: String
+    val stats: Stats, val exif: String?, val sponsored: Boolean, val topic: String, val camera: String? = null
 )
 
 internal data class Collection(

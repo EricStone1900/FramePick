@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.*
 
 internal data class TimelineState(
     val query: Query = Query.Latest, val ids: List<String> = emptyList(), val next: Int? = 0,
-    val loading: Boolean = false, val error: Failure? = null
+    val loading: Boolean = false, val error: Failure? = null, val retryFirstPage: Boolean = false
 )
 
 // Confined to the page's main dispatcher. A new query supersedes even non-cooperative loads.
@@ -38,7 +38,7 @@ internal class Timeline(
                 mutable.value = TimelineState(query, ids.distinct(), page.next)
             } catch (e: Problem) {
                 if (request == ticket && sessions.library.value?.session == session) {
-                    mutable.value = base.copy(error = e.kind)
+                    mutable.value = base.copy(loading = false, error = e.kind, retryFirstPage = offset == 0)
                 }
             } finally {
                 if (request == ticket) mutable.update { it.copy(loading = false) }

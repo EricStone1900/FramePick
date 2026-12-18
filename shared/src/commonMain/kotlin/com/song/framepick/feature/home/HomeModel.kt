@@ -9,37 +9,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlin.random.Random
 
 internal class HomeModel(
+    session: Session,
     private val sessions: SessionRepository,
     private val photos: PhotoRepository,
     private val collections: CollectionRepository
 ) : ViewModel() {
     val library = sessions.library
-    private val _timeline = MutableStateFlow<Timeline?>(null)
+    val timeline = Timeline(viewModelScope, sessions, photos, session).also { it.load() }
     private val _failure = MutableStateFlow<Failure?>(null)
     private val _busy = MutableStateFlow(false)
 
     val failure = _failure.asStateFlow()
-    val timeline = _timeline.asStateFlow()
     val busy = _busy.asStateFlow()
 
     fun dismissError() {
         _failure.value = null
-    }
-
-    init {
-        start()
-    }
-
-    fun start() {
-        _failure.value = null
-        viewModelScope.launch {
-            try {
-                val session = sessions.restore() ?: sessions.authorize("A")
-                _timeline.value = Timeline(viewModelScope, sessions, photos, session).also { it.load() }
-            } catch (e: Problem) {
-                _failure.value = e.kind
-            }
-        }
     }
 
     // Use the confirmed snapshot to reconcile a lost acknowledgement.
