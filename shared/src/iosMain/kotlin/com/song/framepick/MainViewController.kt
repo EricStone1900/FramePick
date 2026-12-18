@@ -19,6 +19,6 @@ internal class AppleSnapshot(private val path: String) : SnapshotStore {
     }
 }
 
-fun MainViewController(demo: Boolean) = ComposeUIViewController {
-    App(if (demo) Mode.Demo(AppleSnapshot(NSHomeDirectory() + "/Library/demo-v1.json")) else Mode.Live)
+fun MainViewController(demo: Boolean, writer: PhotoWriter) = ComposeUIViewController {
+    App(if (demo) Mode.Demo(AppleSnapshot(NSHomeDirectory() + "/Library/demo-v1.json")) else Mode.Live, AppleActions(writer))
 }

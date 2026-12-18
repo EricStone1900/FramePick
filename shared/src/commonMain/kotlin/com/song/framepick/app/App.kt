@@ -9,7 +9,8 @@ import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
 import androidx.compose.animation.core.*
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.song.framepick.feature.photo.Viewer
+import com.song.framepick.feature.photo.*
+import com.song.framepick.core.platform.SystemActions
 import com.song.framepick.feature.collection.*
 import com.song.framepick.domain.*
 import com.song.framepick.feature.home.*
@@ -47,7 +48,7 @@ internal enum class Scene {
 }
 
 @Composable
-internal fun App(mode: Mode) {
+internal fun App(mode: Mode, actions: SystemActions) {
     if (mode == Mode.Live) {
         FrameTheme(false) {
             Surface(Modifier.fillMaxSize()) {
@@ -84,7 +85,9 @@ internal fun App(mode: Mode) {
                         val model = viewModel<HomeModel>(viewModelStoreOwner = owner) {
                             HomeModel(ready.session, repository, graph.koin.get(), graph.koin.get())
                         }
-                        Detail(model, current, entry.toRoute<Picture>().id) { nav.popBackStack() }
+                        val id = entry.toRoute<Picture>().id
+                        val photoModel = viewModel<PhotoModel> { PhotoModel(graph.koin.get(), repository, ready.session, id) }
+                        Detail(model, current, id, photoModel, actions) { nav.popBackStack() }
                     }
                     composable<Discover> { Discovery { nav.popBackStack() } }
                 }
@@ -98,14 +101,15 @@ internal fun App(mode: Mode) {
 @Serializable private data object Discover
 
 @Composable
-private fun Detail(model: HomeModel, data: Library, detail: String, close: () -> Unit) {
+private fun Detail(model: HomeModel, data: Library, detail: String, photoModel: PhotoModel, actions: SystemActions, close: () -> Unit) {
     var panel by remember { mutableStateOf(Panel.CLOSED) }
     val error by model.failure.collectAsState()
     val busy by model.busy.collectAsState()
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), panel != Panel.CLOSED) {
         panel = panel.back()
     }
-    Viewer(data.preview(detail), close, { panel = Panel.PICK })
+    Viewer(data.preview(detail), close, { panel = Panel.PICK }, data.photos[detail],
+        detail in data.likes, photoModel, actions)
     if (panel != Panel.CLOSED) Collections(panel, { panel = it }, data, detail, busy, model::create, model::member)
     if (error != null) {
         AlertDialog(onDismissRequest = model::dismissError,

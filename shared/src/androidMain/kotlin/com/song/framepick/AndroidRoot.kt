@@ -31,5 +31,5 @@ fun AndroidRoot(demo: Boolean) {
     val context = LocalContext.current.applicationContext
     App(remember(demo) {
         if (demo) Mode.Demo(AndroidSnapshot(File(context.noBackupFilesDir, "demo-v1.json"))) else Mode.Live
-    })
+    }, rememberActions())
 }

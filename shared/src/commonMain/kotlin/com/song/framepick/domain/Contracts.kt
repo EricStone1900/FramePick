@@ -3,10 +3,18 @@ package com.song.framepick.domain
 import kotlinx.coroutines.flow.StateFlow
 
 internal data class User(val id: String, val name: String)
-internal data class Stats(val likes: Int, val views: Long?, val downloads: Long?)
+internal data class Stats(
+    val likes: Int, val views: Long?, val downloads: Long?,
+    val recentViews: Long? = null, val recentLikes: Long? = null, val recentDownloads: Long? = null
+)
+internal data class Capture(
+    val maker: String, val focalLength: String, val exposure: String, val iso: Int
+)
 internal data class Photo(
     val id: String, val author: String, val image: String, val width: Int?, val height: Int?,
-    val stats: Stats, val exif: String?, val sponsored: Boolean, val topic: String, val camera: String? = null
+    val stats: Stats, val exif: String?, val sponsored: Boolean, val topic: String, val camera: String? = null,
+    val description: String? = null, val created: String? = null, val capture: Capture? = null,
+    val publicUrl: String? = null
 )
 
 internal data class Collection(

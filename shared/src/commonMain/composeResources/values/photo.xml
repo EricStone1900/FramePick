@@ -1,0 +1,33 @@
+<resources>
+    <string name="photo_info">Photo information</string>
+    <string name="info">Info</string>
+    <string name="share_photo">Share</string>
+    <string name="save_photo">Save</string>
+    <string name="expand">Fill</string>
+    <string name="fit">Fit</string>
+    <string name="sponsor">Sponsored</string>
+    <string name="like_photo">Like</string>
+    <string name="unlike_photo">Unlike</string>
+    <string name="like_error">Could not update likes. Try again.</string>
+    <string name="recent">Last 30 days</string>
+    <string name="views">Views</string>
+    <string name="downloads">Downloads</string>
+    <string name="copy_link">Copy link</string>
+    <string name="copied">Copied</string>
+    <string name="copy_failed">Could not copy link</string>
+    <string name="no_link">Public link unavailable</string>
+    <string name="saved_album">Saved to the FramePick album</string>
+    <string name="saved_library">Saved to the system photo library</string>
+    <string name="permission">Allow photo saving in Settings, then try again.</string>
+    <string name="settings">Settings</string>
+    <string name="full">Free up storage and try again.</string>
+    <string name="uncertain">Check your library before trying again.</string>
+    <string name="save_failed">Could not save. Try again.</string>
+    <string name="maker">Manufacturer</string>
+    <string name="camera">Camera</string>
+    <string name="focal">Focal length</string>
+    <string name="exposure">Shutter speed</string>
+    <string name="aperture">Aperture</string>
+    <string name="dimensions">Dimensions</string>
+    <string name="photo_date">%1$s/%2$s/%3$s</string>
+</resources>

@@ -11,12 +11,11 @@ internal interface Credentials {
     suspend fun read(): String?
     suspend fun replace(token: String?)
 }
-internal enum class SaveResult { SAVED, DENIED, CANCELLED, UNKNOWN, FAILED }
+enum class SaveResult { ALBUM, LIBRARY, DENIED, CANCELLED, FULL, UNKNOWN, FAILED }
 internal interface MediaLibrary {
     suspend fun save(bytes: ByteArray, name: String): SaveResult
 }
-internal interface SystemActions {
-    fun copy(publicUrl: String)
+internal interface SystemActions : MediaLibrary {
+    fun copy(publicUrl: String): Boolean
     fun openSettings()
-    fun share(publicUrl: String)
 }

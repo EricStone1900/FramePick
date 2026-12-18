@@ -56,6 +56,14 @@ Search for `photo` to page through 41 IDs backed by four local images.
 One entry deliberately simulates a missing image. The discovery tabs
 remain a navigation prototype.
 
+## Photo details
+
+Open a feed photo to zoom, fill the screen, like, collect or view metadata.
+Share copies the public GitHub page for a bundled image. Social channels are
+display only. Save writes the complete asset, including when zoomed.
+Android saves under Pictures/FramePick. iOS requests add-only access and uses
+the FramePick album when full library access is already available.
+
 ## Verify shared code
 
 ```sh

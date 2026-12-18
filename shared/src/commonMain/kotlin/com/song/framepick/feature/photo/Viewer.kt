@@ -1,6 +1,12 @@
 package com.song.framepick.feature.photo
 
 import com.song.framepick.core.designsystem.*
+import com.song.framepick.domain.Photo
+import com.song.framepick.core.platform.*
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.*
+import kotlinx.coroutines.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
@@ -44,48 +50,139 @@ private val zoomSaver = listSaver<Zoom, Float>(
     restore = { Zoom(it[0], Offset(it[1], it[2])) }
 )
 
+private val files = listOf("sample3.png", "sample2.png", "sample1.jpg", "sample0.png")
+
 @Composable
-internal fun Viewer(id: Int, close: () -> Unit, collect: (() -> Unit)?) {
+internal fun Viewer(
+    id: Int, close: () -> Unit, collect: (() -> Unit)?, photo: Photo? = null,
+    liked: Boolean = false, model: PhotoModel? = null, actions: SystemActions? = null
+) {
     if (id !in samples.indices) {
         Button(onClick = close) { Text(stringResource(Res.string.close)) }
         return
     }
     val painter = painterResource(samples[id])
+    val original by produceState<ByteArray?>(null, id) {
+        if (model != null) value = withContext(Dispatchers.Default) {
+            try {
+                Res.readBytes("drawable/${files[id]}")
+            } catch (_: MissingResourceException) {
+                null
+            }
+        }
+    }
     var view by remember { mutableStateOf(Size.Zero) }
     var zoom by rememberSaveable(id, stateSaver = zoomSaver) { mutableStateOf(Zoom()) }
+    var fill by rememberSaveable(id) { mutableStateOf(false) }
+    var sheet by remember { mutableStateOf<Sheet?>(null) }
+    var result by remember { mutableStateOf<SaveResult?>(null) }
+    val snack = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val failure = stringResource(Res.string.like_error)
     fun step(factor: Float) {
-        zoom = zoom.change(view, painter.intrinsicSize, Offset(view.width/2, view.height/2), Offset.Zero, factor)
+        zoom = zoom.change(view, painter.intrinsicSize, Offset(view.width / 2, view.height / 2), Offset.Zero, factor)
     }
     Surface(Modifier.fillMaxSize(), color = Color.Black, contentColor = Color.White) {
-        Column(Modifier.safeDrawingPadding()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Action(Symbol.CLOSE, Res.string.close, run = close)
-                Text(stringResource(titles[id]), Modifier.weight(1f), maxLines = 1)
-                if (collect != null) TextButton(onClick = collect) { Text(stringResource(Res.string.collect), color = Color.White) }
+        Box(Modifier.fillMaxSize()) {
+            if (fill) {
+                Image(painter, stringResource(titles[id]), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
-            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().onSizeChanged {
-                view = it.toSize()
-                zoom = zoom.change(view, painter.intrinsicSize, Offset.Zero, Offset.Zero, 1f)
-            }
-                .pointerInput(id, view) {
-                    detectTransformGestures { center, pan, scale, _ ->
-                        zoom = zoom.change(view, painter.intrinsicSize, center, pan, scale)
+            Column(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = .7f))
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Action(Symbol.CLOSE, Res.string.close, run = close)
+                    Text(stringResource(titles[id]), Modifier.weight(1f), maxLines = 1)
+                    TextButton(onClick = { zoom = Zoom(); fill = !fill }) {
+                        Text(stringResource(if (fill) Res.string.fit else Res.string.expand), color = Color.White)
                     }
-                }) {
-                Image(painter, stringResource(titles[id]), Modifier.fillMaxSize().graphicsLayer {
-                    scaleX = zoom.scale
-                    scaleY = zoom.scale
-                    translationX = zoom.offset.x
-                    translationY = zoom.offset.y
-                })
+                }
+                if (!fill) {
+                    Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().onSizeChanged {
+                        view = it.toSize()
+                        zoom = zoom.change(view, painter.intrinsicSize, Offset.Zero, Offset.Zero, 1f)
+                    }.pointerInput(id, view) {
+                        detectTransformGestures { center, pan, scale, _ ->
+                            zoom = zoom.change(view, painter.intrinsicSize, center, pan, scale)
+                        }
+                    }) {
+                        Image(painter, stringResource(titles[id]), Modifier.fillMaxSize().graphicsLayer {
+                            scaleX = zoom.scale
+                            scaleY = zoom.scale
+                            translationX = zoom.offset.x
+                            translationY = zoom.offset.y
+                        }, contentScale = ContentScale.Fit)
+                    }
+                    Column(Modifier.fillMaxWidth().heightIn(max = 220.dp).background(Color.Black.copy(alpha = .78f))
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                        .verticalScroll(rememberScrollState())) {
+                        if (photo != null && model != null && actions != null) {
+                            val liking by model.liking.collectAsState()
+                            val saving by model.saving.collectAsState()
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                val sponsor = if (photo.sponsored) stringResource(Res.string.sponsor) + " · " else ""
+                                Text(sponsor + photo.author + " · " + stringResource(Res.string.demo_data), Modifier.weight(1f))
+                                val label = stringResource(if (liked) Res.string.unlike_photo else Res.string.like_photo)
+                                TextButton(onClick = {
+                                    model.like(!liked) { scope.launch { snack.showSnackbar(failure) } }
+                                }, enabled = !liking, modifier = Modifier.semantics {
+                                    contentDescription = label
+                                    selected = liked
+                                }) {
+                                    Text((if (liked) "♥ " else "♡ ") + formatted(photo.stats.likes),
+                                        color = if (liked) Color(0xffff9096) else Color.White)
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.SpaceEvenly) {
+                                TextButton(onClick = { sheet = Sheet.INFO }) { WhiteLabel(Res.string.info) }
+                                TextButton(onClick = { sheet = Sheet.SHARE }) { WhiteLabel(Res.string.share_photo) }
+                                if (collect != null) TextButton(onClick = collect) { WhiteLabel(Res.string.collect) }
+                                TextButton(enabled = !saving && original != null, onClick = {
+                                    original?.let { model.save(actions, it, files[id]) { outcome -> result = outcome } }
+                                }) {
+                                    if (saving) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White)
+                                    else Text(stringResource(Res.string.save_photo), color = if (original == null) Color.Gray else Color.White)
+                                }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Action(Symbol.MINUS, Res.string.zoom_out, zoom.scale > 1f) { step(.5f) }
+                            Text(stringResource(Res.string.zoom_value, (zoom.scale * 100).roundToInt()))
+                            Action(Symbol.ADD, Res.string.zoom_in, zoom.scale < 10f) { step(2f) }
+                            TextButton(onClick = { zoom = Zoom() }) { WhiteLabel(Res.string.reset) }
+                        }
+                    }
+                }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically) {
-                Action(Symbol.MINUS, Res.string.zoom_out, zoom.scale > 1f) { step(.5f) }
-                Text(stringResource(Res.string.zoom_value, (zoom.scale * 100).roundToInt()))
-                Action(Symbol.ADD, Res.string.zoom_in, zoom.scale < 10f) { step(2f) }
-                TextButton(onClick = { zoom = Zoom() }) { Text(stringResource(Res.string.reset), color = Color.White) }
+            SnackbarHost(snack, Modifier.align(Alignment.Center))
+        }
+    }
+    if (photo != null && model != null && actions != null) {
+        sheet?.let { PhotoSheet(it, id, photo, model, actions) { sheet = null } }
+        val outcome = result
+        if (outcome == SaveResult.DENIED) {
+            AlertDialog(onDismissRequest = { result = null }, text = { Text(stringResource(Res.string.permission)) },
+                dismissButton = { TextButton(onClick = { result = null }) { Text(stringResource(Res.string.close)) } },
+                confirmButton = { TextButton(onClick = { result = null; actions.openSettings() }) {
+                    Text(stringResource(Res.string.settings))
+                } })
+        } else if (outcome != null && outcome != SaveResult.CANCELLED) {
+            val message = stringResource(when (outcome) {
+                SaveResult.ALBUM -> Res.string.saved_album
+                SaveResult.LIBRARY -> Res.string.saved_library
+                SaveResult.FULL -> Res.string.full
+                SaveResult.UNKNOWN -> Res.string.uncertain
+                else -> Res.string.save_failed
+            })
+            LaunchedEffect(outcome) {
+                snack.showSnackbar(message)
+                result = null
             }
         }
     }
 }
+
+@Composable
+private fun WhiteLabel(label: StringResource) = Text(stringResource(label), color = Color.White)

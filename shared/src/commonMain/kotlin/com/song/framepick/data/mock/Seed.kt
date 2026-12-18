@@ -18,6 +18,10 @@ internal data class Snapshot(val version: Int, val active: String?, val accounts
 internal class Seed(seed: Int = 1900) {
     private val topics = listOf("nature", "people", "street-photography", "arts-culture",
         "architecture", "travel", "technology", "animals", "food-drink", "sustainability")
+    private val source = "https://github.com/EricStone1900/FramePick/blob/" +
+        "1dd66b2862deceb2ee1d9355b5f9a13c69ab7b9a/shared/src/commonMain/composeResources/drawable/"
+    private val originals = listOf("sample3.png", "sample2.png", "sample1.jpg", "sample0.png")
+    private val descriptions = listOf("Poolside tablet", "Studio headphones", "Open notebook", "Wooden desk")
     val photos = List(41) { i ->
         val size = when (i) {
             0 -> 1170 to 2535
@@ -28,8 +32,11 @@ internal class Seed(seed: Int = 1900) {
         }
         Photo(if (i == 0) "P" else "P$i", if (i in 7..10) "A" else "artist",
             if (i == 5) "missing" else "sample${i % 4}", size.first, size.second,
-            Stats(7 + i, if (i == 3) null else 100L, 0), if (i == 3) null else "f/2",
-            i == 4, topics[i % topics.size], if (i == 3) null else "Demo X1")
+            if (i == 3) Stats(10, null, null) else Stats(7 + i, 12340L + i, 124, 120, 2, 6), if (i == 3) null else "f/2",
+            i == 4, topics[i % topics.size], if (i == 3) null else "Demo X1",
+            if (i == 3) null else descriptions[i % 4], "2026-10-${(1 + i % 28).toString().padStart(2, '0')}",
+            if (i == 3) null else Capture("Demo", "50 mm", "1/250 s", 200),
+            if (i == 3 || i == 5) null else source + originals[i % 4])
     }
     private val keywords = mapOf(
         "sample0" to "tablet 平板", "sample1" to "headphones 耳机",
