@@ -7,7 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.song.framepick.core.designsystem.samples
+import com.song.framepick.core.designsystem.previews
 import com.song.framepick.core.platform.SystemActions
 import com.song.framepick.domain.Photo
 import com.song.framepick.domain.Stats
@@ -36,7 +36,7 @@ internal fun PhotoSheet(
                 val date = photo.created?.split("-")
                 Text(if (date?.size == 3) stringResource(Res.string.photo_date, date[1], date[2], date[0]) else "—")
             } else Text(photo.author)
-            Image(painterResource(samples[id]), title, Modifier.fillMaxWidth().height(148.dp))
+            Image(painterResource(previews[id]), title, Modifier.fillMaxWidth().height(148.dp))
             if (info) {
                 val stats by produceState<Stats?>(null, photo.id) { value = model.stats() }
                 Row {

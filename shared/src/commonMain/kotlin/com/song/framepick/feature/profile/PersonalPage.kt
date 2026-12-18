@@ -85,12 +85,12 @@ internal fun PersonalPage(model: ProfileModel, data: Library, mine: Boolean, clo
                             }
                         }
                     }
-                    Row {
+                    Row(Modifier.horizontalScroll(rememberScrollState())) {
                         val titles = listOf(Res.string.works, Res.string.collections, Res.string.likes)
                         val totals = listOf(profile.works, profile.collections, profile.liked)
                         Section.entries.forEachIndexed { i, item ->
                             val active = section == item
-                            TextButton(onClick = { selection = i }, modifier = Modifier.weight(1f)
+                            TextButton(onClick = { selection = i }, modifier = Modifier.widthIn(min = this@BoxWithConstraints.maxWidth / 3)
                                 .semantics { selected = active }) {
                                 val label = stringResource(titles[i])
                                 Text(listOf("▦", "▣", "♡")[i] + " " + label + if (active) " · ${totals[i]}" else "",

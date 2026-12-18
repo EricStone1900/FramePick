@@ -71,12 +71,15 @@ internal fun Feed(feed: Timeline, data: Library, state: LazyGridState, menu: () 
     ).map { Query.Topic(it) }
     val source = page.query
     val segment = sources.indexOf(source)
-    val compact = collapsed || search || focused || source is Query.Search
+    val compact = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height <
+        with(LocalDensity.current) { 480.dp.roundToPx() } || collapsed || search || focused || source is Query.Search
     val options = listOf(Res.string.popular, Res.string.latest, Res.string.nature,
         Res.string.people, Res.string.street, Res.string.culture, Res.string.architecture, Res.string.travel,
         Res.string.tech, Res.string.animals, Res.string.food, Res.string.sustainability)
     val photos = page.ids
-    val tail = state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+    val tail by remember(state) {
+        derivedStateOf { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
+    }
     LaunchedEffect(tail, photos.size, page.loading, page.error) {
         if (tail >= 0 && tail >= photos.size - 3 && page.error == null) feed.load()
     }
@@ -164,7 +167,7 @@ internal fun Feed(feed: Timeline, data: Library, state: LazyGridState, menu: () 
                             Text(stringResource(if (page.retryFirstPage) Res.string.failed else Res.string.more_failed) + " · " + stringResource(Res.string.retry))
                         }
                     }
-                    PhotoGrid(photos.map(data::preview), state, false) { open(photos[it]) }
+                    PhotoGrid(remember(photos, data) { photos.map(data::preview) }, state, false, photos) { open(photos[it]) }
                 }
             }
         }

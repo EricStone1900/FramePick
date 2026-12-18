@@ -39,10 +39,16 @@ internal class PhotoModel(
     }
 
     fun save(actions: MediaLibrary, bytes: ByteArray, name: String, done: (SaveResult) -> Unit) {
-        if (bytes.isEmpty() || !writing.compareAndSet(false, true)) return
+        if (bytes.isNotEmpty()) saveOriginal(actions, name, { bytes }, done)
+    }
+
+    fun saveOriginal(actions: MediaLibrary, name: String, read: suspend () -> ByteArray, done: (SaveResult) -> Unit) {
+        if (!writing.compareAndSet(false, true)) return
         jobs.launch {
             try {
-                done(actions.save(bytes, name))
+                val bytes = read()
+                if (sessions.library.value?.session != session) return@launch
+                done(if (bytes.isEmpty()) SaveResult.FAILED else actions.save(bytes, name))
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Exception) {

@@ -59,6 +59,10 @@ One entry deliberately simulates a missing image.
 ## Photo details
 
 Open a feed photo to zoom, fill the screen, like, collect or view metadata.
+The largest local image uses a 960 × 1440 preview until you zoom or fill
+the screen. Save reads the original file on demand. The menu’s **Reduce motion**
+setting also applies to page transitions and collection feedback.
+
 Share copies the public GitHub page for a bundled image. Social channels are
 display only. Save writes the complete asset, including when zoomed.
 Android saves under Pictures/FramePick. iOS requests add-only access and uses

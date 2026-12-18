@@ -23,4 +23,6 @@
     <string name="more_topics">View more</string>
     <string name="celebration">Celebration</string>
     <string name="colors_group">Colors</string>
+    <string name="decrease_quantity">Decrease quantity</string>
+    <string name="increase_quantity">Increase quantity</string>
 </resources>

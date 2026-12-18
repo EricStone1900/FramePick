@@ -26,6 +26,8 @@ internal val touch = 48.dp
 internal val reducedMotion = compositionLocalOf { false }
 internal const val transitionMillis = 380
 internal val samples = listOf(Res.drawable.sample3, Res.drawable.sample2, Res.drawable.sample1, Res.drawable.sample0)
+// The feed only needs a thumbnail. Keep the full resolution for zoom and export.
+internal val previews = samples.map { if (it == Res.drawable.sample1) Res.drawable.notebook_preview else it }
 internal val titles = listOf(Res.string.tablet, Res.string.audio, Res.string.paper, Res.string.desk)
 
 @Composable
@@ -93,7 +95,7 @@ internal fun Photo(id: Int, modifier: Modifier, open: (() -> Unit)? = null) {
         }
         return
     }
-    Image(painterResource(samples[id]), if (open == null) null else stringResource(titles[id]),
+    Image(painterResource(previews[id]), if (open == null) null else stringResource(titles[id]),
         modifier.background(MaterialTheme.colorScheme.surfaceVariant).then(interaction),
         contentScale = ContentScale.Crop)
 }

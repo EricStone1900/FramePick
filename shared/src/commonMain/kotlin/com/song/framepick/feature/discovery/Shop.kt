@@ -31,7 +31,7 @@ internal fun DiscoveryBar(active: Int, select: (Int) -> Unit) {
         verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.fillMaxWidth(.75f)) {
             labels.forEachIndexed { i, label ->
-                IconButton({ select(i) }, Modifier.weight(1f).semantics { selected = active == i }) {
+                IconButton({ select(i) }, Modifier.weight(1f).semantics { role = Role.Tab; selected = active == i }) {
                     Icon(painterResource(if (active == i) filled[i] else icons[i]), stringResource(label),
                         Modifier.size(25.dp), tint = if (active == i) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.outline)
@@ -158,13 +158,13 @@ internal fun ProductDetail(product: Product, up: () -> Unit) {
             Text(stringResource(Res.string.size_label))
             Options(listOf("XS", "S", "M", "L", "XL"), size) { size = it }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Action(Symbol.MINUS, Res.string.quantity, count > 1) { setCount(count - 1) }
+                Action(Symbol.MINUS, Res.string.decrease_quantity, count > 1) { setCount(count - 1) }
                 OutlinedTextField(draft, { input ->
                     if (input.isEmpty()) draft = "" else quantity(input)?.let { setCount(it) }
                 }, Modifier.weight(1f).onFocusChanged { if (!it.isFocused) draft = count.toString() },
                     singleLine = true, label = { Text(stringResource(Res.string.quantity)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                Action(Symbol.ADD, Res.string.quantity, count < Int.MAX_VALUE) { setCount(count + 1) }
+                Action(Symbol.ADD, Res.string.increase_quantity, count < Int.MAX_VALUE) { setCount(count + 1) }
             }
             Button({}, Modifier.fillMaxWidth(), enabled = false) {
                 Text(stringResource(if (product.soldOut) Res.string.sold_out else Res.string.cart_demo))

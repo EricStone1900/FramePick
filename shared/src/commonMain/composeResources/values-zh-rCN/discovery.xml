@@ -23,4 +23,6 @@
     <string name="more_topics">查看更多</string>
     <string name="celebration">庆典</string>
     <string name="colors_group">色彩</string>
+    <string name="decrease_quantity">减少数量</string>
+    <string name="increase_quantity">增加数量</string>
 </resources>

@@ -150,7 +150,10 @@ private fun AlbumRow(album: Collection, data: Library, checked: Boolean, writing
         if (previous != checked) {
             previous = checked
             flash.snapTo(1f)
-            flash.animateTo(0f, tween(if (reduced) 0 else 1500))
+            if (reduced) {
+                kotlinx.coroutines.delay(1500)
+                flash.snapTo(0f)
+            } else flash.animateTo(0f, tween(1500))
         }
     }
     Row(Modifier.fillMaxWidth().heightIn(min = 94.dp)
@@ -165,6 +168,7 @@ private fun AlbumRow(album: Collection, data: Library, checked: Boolean, writing
             Text(photoCount(album.ids.size))
             if (album.private) Text("🔒 " + stringResource(Res.string.private_label))
             if (flash.value > 0f) Text(stringResource(if (checked) Res.string.added else Res.string.removed),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.primary.copy(alpha = flash.value))
         }
         if (writing) CircularProgressIndicator(Modifier.size(24.dp))

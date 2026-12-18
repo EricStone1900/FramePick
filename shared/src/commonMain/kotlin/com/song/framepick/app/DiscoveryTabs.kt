@@ -5,6 +5,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.*
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.*
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.navigation.toRoute
 import com.song.framepick.domain.Library
 import com.song.framepick.feature.discovery.*
@@ -30,7 +32,10 @@ internal fun DiscoveryTabs(
                 val nav = rememberNavController()
                 val up: () -> Unit = { nav.popBackStack() }
                 val open: (String) -> Unit = { nav.navigate(TabPhoto(it)) }
-                NavHost(nav, startDestination = TabRoot) {
+                val reduced = com.song.framepick.core.designsystem.reducedMotion.current
+                NavHost(nav, startDestination = TabRoot,
+                    enterTransition = { fadeIn(androidx.compose.animation.core.tween(if (reduced) 0 else 200)) },
+                    exitTransition = { fadeOut(androidx.compose.animation.core.tween(if (reduced) 0 else 160)) }) {
                     composable<TabRoot> {
                         when (tab) {
                             0 -> Shop(model.shop, close) { nav.navigate(ItemRoute(it)) }

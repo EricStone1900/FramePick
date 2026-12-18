@@ -7,6 +7,8 @@ import com.song.framepick.feature.discovery.*
 import com.song.framepick.data.mock.DemoSignIn
 import com.song.framepick.data.mock.MockStore
 import androidx.navigation.compose.*
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
 import androidx.compose.animation.core.*
@@ -27,6 +29,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -65,7 +69,8 @@ internal fun App(mode: Mode, actions: SystemActions) {
     }
     val gate by auth.gate.collectAsState()
     val ready = gate as? Gate.Ready
-    FrameTheme(false) {
+    var reduced by rememberSaveable { mutableStateOf(false) }
+    FrameTheme(reduced) {
         Surface(Modifier.fillMaxSize()) {
             if (ready == null) Login(gate, auth)
             else key(ready.session) {
@@ -73,12 +78,14 @@ internal fun App(mode: Mode, actions: SystemActions) {
                 val repository = graph.koin.get<SessionRepository>()
                 val data by repository.library.collectAsState()
                 val current = data?.takeIf { it.session == ready.session }
-                if (current != null) NavHost(nav, startDestination = Photos) {
+                if (current != null) NavHost(nav, startDestination = Photos,
+                    enterTransition = { fadeIn(tween(if (reduced) 0 else 200)) },
+                    exitTransition = { fadeOut(tween(if (reduced) 0 else 160)) }) {
                     composable<Photos> {
                         val model = viewModel<HomeModel> {
                             HomeModel(ready.session, repository, graph.koin.get())
                         }
-                        Home(model.timeline, current, auth::logout,
+                        Home(model.timeline, current, auth::logout, { reduced = it },
                             { graph.koin.get<MockStore>().failNextAppend(ready.session) },
                             { nav.navigate(Picture(it)) }, { nav.navigate(Discover) },
                             { nav.navigate(SideRoute(it.name)) })
@@ -148,49 +155,52 @@ private fun Detail(model: PickerModel, data: Library, detail: String, photoModel
 }
 
 @Composable
-private fun Home(feed: Timeline, data: Library, logout: (Boolean) -> Unit,
+private fun Home(feed: Timeline, data: Library, logout: (Boolean) -> Unit, motion: (Boolean) -> Unit,
                  failNext: () -> Unit, open: (String) -> Unit, discover: () -> Unit,
                  side: (SidePage) -> Unit) {
-    var reduced by rememberSaveable { mutableStateOf(false) }
+    val reduced = reducedMotion.current
     var menu by rememberSaveable { mutableStateOf(false) }
     val state = rememberLazyGridState()
     val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val message = stringResource(Res.string.refreshed)
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), menu) { menu = false }
-    FrameTheme(reduced) {
-        Surface(Modifier.fillMaxSize()) {
-            val progress by animateFloatAsState(if (menu) 1f else 0f, tween(if (reduced) 0 else transitionMillis))
-            Box(Modifier.fillMaxSize().safeDrawingPadding().clipToBounds()) {
-                if (menu || progress > 0) {
-                    Sidebar(data, reduced, { reduced = it }, { menu = false }, logout, side) {
+    Surface(Modifier.fillMaxSize()) {
+        val progress by animateFloatAsState(if (menu) 1f else 0f, tween(if (reduced) 0 else transitionMillis))
+        Box(Modifier.fillMaxSize().safeDrawingPadding().clipToBounds()) {
+            if (menu || progress > 0f) {
+                Box(if (menu) Modifier else Modifier.clearAndSetSemantics {}) {
+                    Sidebar(data, reduced, motion, { menu = false }, logout, side) {
                         failNext()
                         menu = false
                     }
+                    if (!menu) Box(Modifier.fillMaxSize().clickable { menu = true })
                 }
-                Box(Modifier.fillMaxSize().graphicsLayer {
-                    translationX = size.width * .77f * progress
-                    scaleX = 1 - .2f * progress
-                    scaleY = scaleX
-                }.shadow(if (menu) 12.dp else 0.dp, RoundedCornerShape((progress * 22).dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .then(if (menu) Modifier.clearAndSetSemantics {} else Modifier),
-                    contentAlignment = Alignment.TopCenter) {
-                    Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) {
-                        Feed(feed, data, state, { menu = true }, {
-                            scope.launch { snack.showSnackbar(message) }
-                        }, open)
-                        Box(Modifier.align(Alignment.BottomEnd).padding(24.dp)
-                            .rotate(45f).background(MaterialTheme.colorScheme.primary)) {
-                            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimary) {
-                                Box(Modifier.rotate(-45f)) {
-                                    Action(Symbol.GRID, Res.string.open_tabs, run = discover)
-                                }
+            }
+            Box(Modifier.fillMaxSize().graphicsLayer {
+                translationX = size.width * .77f * progress
+                scaleX = 1 - .2f * progress
+                scaleY = scaleX
+            }.shadow(if (menu) 12.dp else 0.dp, RoundedCornerShape((progress * 22).dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .then(if (menu || progress > 0f) Modifier.clearAndSetSemantics {} else Modifier),
+                contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) {
+                    Feed(feed, data, state, { menu = true }, {
+                        scope.launch { snack.showSnackbar(message) }
+                    }, open)
+                    Box(Modifier.align(Alignment.BottomEnd).padding(24.dp)
+                        .rotate(45f).background(MaterialTheme.colorScheme.primary)) {
+                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimary) {
+                            Box(Modifier.rotate(-45f)) {
+                                Action(Symbol.GRID, Res.string.open_tabs, run = discover)
                             }
                         }
-                        SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
                     }
-                    if (menu) Box(Modifier.matchParentSize().clickable { menu = false })
+                    SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
+                }
+                if (menu || progress > 0f) {
+                    Box(Modifier.matchParentSize().clickable { menu = !menu }.clearAndSetSemantics {})
                 }
             }
         }
@@ -200,6 +210,9 @@ private fun Home(feed: Timeline, data: Library, logout: (Boolean) -> Unit,
 @Composable
 private fun Sidebar(data: Library, reduced: Boolean, motion: (Boolean) -> Unit, close: () -> Unit, logout: (Boolean) -> Unit,
                     side: (SidePage) -> Unit, fail: () -> Unit) {
+    val density = LocalDensity.current
+    val stacked = density.fontScale > 1.2f ||
+        LocalWindowInfo.current.containerSize.width < with(density) { 360.dp.roundToPx() }
     var likes by rememberSaveable { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     if (confirm) {
@@ -209,7 +222,7 @@ private fun Sidebar(data: Library, reduced: Boolean, motion: (Boolean) -> Unit, 
             dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(Res.string.cancel)) } })
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-        Text("FRAMEPICK", Modifier.rotate(90f), color = MaterialTheme.colorScheme.onSurface.copy(alpha = .06f),
+        Text("FRAMEPICK", Modifier.rotate(90f).clearAndSetSemantics {}, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .06f),
             style = MaterialTheme.typography.headlineLarge)
     }
     Column(Modifier.fillMaxSize().pointerInput(Unit) {
@@ -230,18 +243,26 @@ private fun Sidebar(data: Library, reduced: Boolean, motion: (Boolean) -> Unit, 
                 Text(data.session.user.name, style = MaterialTheme.typography.titleLarge)
                 TextButton(onClick = { side(SidePage.PROFILE) }) { Text(stringResource(Res.string.profile)) }
             }
-            TextButton(onClick = { confirm = true }) { Text(stringResource(Res.string.logout)) }
+            if (!stacked) TextButton(onClick = { confirm = true }) { Text(stringResource(Res.string.logout)) }
         }
-        Row(Modifier.fillMaxWidth(.82f)) {
-            listOf(Res.string.collections to data.albums.size, Res.string.likes to data.likes.size)
-                .forEachIndexed { index, (title, count) ->
-                    val active = likes == (index == 1)
-                    TextButton(onClick = { likes = index == 1 },
-                        modifier = Modifier.weight(1f).semantics { selected = active }) {
-                        Text(stringResource(title) + " · " + count,
-                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
-                    }
-                }
+        val summaries = listOf(Res.string.collections to data.albums.size, Res.string.likes to data.likes.size)
+        val summary: @Composable (Int, Modifier) -> Unit = { index, modifier ->
+            val (title, count) = summaries[index]
+            val active = likes == (index == 1)
+            TextButton(onClick = { likes = index == 1 }, modifier = modifier.semantics { selected = active }) {
+                Text(stringResource(title) + " · " + count,
+                    color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (stacked) {
+            Column(Modifier.fillMaxWidth(.82f)) {
+                TextButton(onClick = { confirm = true }) { Text(stringResource(Res.string.logout)) }
+                summaries.indices.forEach { summary(it, Modifier) }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(.82f)) {
+                summaries.indices.forEach { summary(it, Modifier.weight(1f)) }
+            }
         }
         val album = data.albums.firstOrNull()
         val photo = data.likes.firstOrNull()?.let(data.photos::get)

@@ -61,19 +61,12 @@ internal fun Viewer(
         Button(onClick = close) { Text(stringResource(Res.string.close)) }
         return
     }
-    val painter = painterResource(samples[id])
-    val original by produceState<ByteArray?>(null, id) {
-        if (model != null) value = withContext(Dispatchers.Default) {
-            try {
-                Res.readBytes("drawable/${files[id]}")
-            } catch (_: MissingResourceException) {
-                null
-            }
-        }
-    }
     var view by remember { mutableStateOf(Size.Zero) }
     var zoom by rememberSaveable(id, stateSaver = zoomSaver) { mutableStateOf(Zoom()) }
     var fill by rememberSaveable(id) { mutableStateOf(false) }
+    // Use the same aspect ratio for both levels so a pinch keeps its focal point.
+    val fullResolution by remember { derivedStateOf { fill || zoom.scale > 1f } }
+    val painter = painterResource(if (fullResolution) samples[id] else previews[id])
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var result by remember { mutableStateOf<SaveResult?>(null) }
     val snack = remember { SnackbarHostState() }
@@ -113,7 +106,10 @@ internal fun Viewer(
                             translationY = zoom.offset.y
                         }, contentScale = ContentScale.Fit)
                     }
-                    Column(Modifier.fillMaxWidth().heightIn(max = 220.dp).background(Color.Black.copy(alpha = .78f))
+                    val maxControls = with(androidx.compose.ui.platform.LocalDensity.current) {
+                        (androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height * .38f).toDp()
+                    }
+                    Column(Modifier.fillMaxWidth().heightIn(max = minOf(220.dp, maxControls)).background(Color.Black.copy(alpha = .78f))
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                         .verticalScroll(rememberScrollState())) {
                         if (photo != null && model != null && actions != null) {
@@ -138,15 +134,17 @@ internal fun Viewer(
                                 TextButton(onClick = { sheet = Sheet.INFO }) { WhiteLabel(Res.string.info) }
                                 TextButton(onClick = { sheet = Sheet.SHARE }) { WhiteLabel(Res.string.share_photo) }
                                 if (collect != null) TextButton(onClick = collect) { WhiteLabel(Res.string.collect) }
-                                TextButton(enabled = !saving && original != null, onClick = {
-                                    original?.let { model.save(actions, it, files[id]) { outcome -> result = outcome } }
+                                TextButton(enabled = !saving, onClick = {
+                                    model.saveOriginal(actions, files[id], {
+                                        withContext(Dispatchers.Default) { Res.readBytes("drawable/${files[id]}") }
+                                    }) { outcome -> result = outcome }
                                 }) {
                                     if (saving) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White)
-                                    else Text(stringResource(Res.string.save_photo), color = if (original == null) Color.Gray else Color.White)
+                                    else Text(stringResource(Res.string.save_photo), color = Color.White)
                                 }
                             }
                         }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center,
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically) {
                             Action(Symbol.MINUS, Res.string.zoom_out, zoom.scale > 1f) { step(.5f) }
                             Text(stringResource(Res.string.zoom_value, (zoom.scale * 100).roundToInt()))
