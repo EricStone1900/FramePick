@@ -1,112 +1,119 @@
 # FramePick
 
-FramePick is a Kotlin Multiplatform app for Android and iOS. Both hosts render
-the same Compose screen from `shared/src/commonMain`. The current demo uses
-local resources and needs no account, API keys, or network at runtime.
+FramePick 是一款运行在 Android 和 iOS 上的照片浏览与收藏应用。你可以按主题找图，放大查看细节，把喜欢的照片整理到多个收藏集，或按设备尺寸挑选壁纸。
 
-## Development setup
+两个平台通过 **Kotlin Multiplatform** 和 **Compose Multiplatform** 共享业务逻辑和界面。当前可体验的是离线 Debug 版，使用本地样图和演示账号，无需注册或配置 API 密钥。
 
-- Use the checked-in Gradle wrapper (9.9.3). The verified macOS arm64 setup
-  uses Temurin 25 to launch Gradle and Zulu 21 for the Gradle daemon
-  (see `gradle/gradle-daemon-jvm.properties`). Android bytecode targets JVM 11.
-- Install Android SDK Platform 37.1 and Build Tools 36.0.0. Set `ANDROID_HOME`
-  or set `sdk.dir` in an untracked `local.properties` at the project root.
-- For iOS, use an Apple Silicon Mac with Xcode and an iOS simulator runtime.
-  Xcode 27.3 was used for this build. The Xcode build script runs Gradle,
-  so it needs access to Java and the Android SDK.
-- Allow network access for first-time dependency and toolchain downloads.
+[快速运行](#快速运行) · [体验指南](#体验指南) · [项目结构](#项目结构) · [测试](#测试)
 
-## Build and run
+<p align="center">
+  <img src="assets/framepick-demo.gif" width="268" alt="FramePick 中文界面演示：滑动照片流，切换到自然主题，展开泳池边的照片，查看拍摄参数并返回首页">
+</p>
+<p align="center"><sub>Android 模拟器实录 · 浏览照片流 → 切换主题 → 展开大图 → 查看照片信息</sub></p>
 
-Run from the repository root. Select an API 24+ emulator in Android Studio
-and run `androidApp`, or use a single connected Android device:
+## 快速运行
 
-```sh
-./gradlew :androidApp:assembleDebug
+首次构建需要联网下载依赖。克隆仓库后，在项目根目录执行下方命令。
+
+```bash
+git clone https://github.com/EricStone1900/FramePick.git
+cd FramePick
+```
+
+| 环境 | 要求 |
+| --- | --- |
+| Java 与 Gradle | 使用仓库自带的 Gradle Wrapper 9.9.3。Gradle 守护进程使用 JDK 21，本地验证时用 JDK 25 启动 |
+| Android SDK | 安装 Platform 37.1 和 Build Tools 36.0.0。设置 `ANDROID_HOME`，或在根目录的 `local.properties` 中配置 `sdk.dir` |
+| iOS | 已验证环境为 Apple Silicon Mac、Xcode 27.3 和 iOS 模拟器。Xcode 构建脚本也需要能找到 Java 和 Android SDK |
+
+### Android
+
+用 Android Studio 打开项目，选择 API 24 或更高版本的模拟器或真机，运行 `androidApp`。也可以在只连接一台设备时执行以下命令。
+
+```bash
 ./gradlew :androidApp:installDebug
 adb shell am start -n com.song.framepick/.MainActivity
 ```
 
-Open `iosApp/iosApp.xcodeproj`, select scheme `iosApp` and an iOS 18.2+
-simulator, then choose Run. To build from the command line, use an installed
-simulator name from `xcrun simctl list devices available`:
+只需生成 APK 时，运行 `./gradlew :androidApp:assembleDebug`。产物位于 `androidApp/build/outputs/apk/debug/`。
 
-```sh
-xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
-  -derivedDataPath build/Stage03 -destination 'platform=iOS Simulator,name=iPhone 17' build
+### iOS
+
+```bash
+open iosApp/iosApp.xcodeproj
 ```
 
-## Try the offline demo
+在 Xcode 里选择 `iosApp` 方案和 iOS 18.2 或更高版本的模拟器，按 ⌘R 运行。使用真机时，先在 **Signing & Capabilities** 中配置签名。
 
-Debug restores the local session after loading the profile. On first launch,
-choose **Log in / Sign up** and select Demo A or Demo B. The offline option
-fails once and retries with A. Release shows an
-unavailable message until an authorized provider is configured.
+## 体验指南
 
-- Scroll to collapse the header. Search for `tablet` in English or `耳机` in
-  Simplified Chinese (China). An unmatched query offers a clear action.
-- Open a photo, zoom with a pinch or the + and − controls, then choose
-  **Collect**. Closing **New collection** returns to the picker. Collections
-  persist in a private, versioned demo snapshot across launches.
-- Open the menu to switch between collections and likes or log out.
-  Choose **Fail next page once**, scroll to the end and tap **Retry**. The diamond opens the shop, wallpapers,
-  public collections and Explore. Each tab keeps its own navigation stack
-  until you close the container.
+首次启动点 **登录 / 注册**，选择 **Demo A**。这个账号已有照片和收藏集，适合直接浏览。想从空账号开始可以选 **Demo B**。
 
-Search for `photo` to page through 41 IDs backed by four local images.
-One entry deliberately simulates a missing image.
+- **找照片**　上滑收起页头，切换「最新」「人气」或「自然」。搜索 `耳机` 或 `tablet` 可以快速找到样图。
+- **看细节**　打开照片，双指缩放或点「展开」铺满屏幕。点「信息」查看尺寸、相机参数和统计数据。
+- **整理收藏**　点「收藏」→「新建收藏集」，创建后再点选新集合，出现勾选标记即已加入。重启应用后，可从侧栏的「个人中心」找回它。
+- **挑壁纸**　点首页右下角的菱形按钮，进入「壁纸」，按设备或 4K 筛选。这里也能浏览公共收藏集和探索主题。
 
-## Photo details
+### 保存与分享
 
-Open a feed photo to zoom, fill the screen, like, collect or view metadata.
-The largest local image uses a 960 × 1440 preview until you zoom or fill
-the screen. Save reads the original file on demand. The menu’s **Reduce motion**
-setting also applies to page transitions and collection feedback.
+保存会写入完整的本地图片，即使当前已放大，也不会裁掉画面。Android 保存到 `Pictures/FramePick`。iOS 默认请求仅添加照片的权限，已有完整照片库权限时会使用 FramePick 相册。
 
-Share copies the public GitHub page for a bundled image. Social channels are
-display only. Save writes the complete asset, including when zoomed.
-Android saves under Pictures/FramePick. iOS requests add-only access and uses
-the FramePick album when full library access is already available.
+分享面板可以复制样图的 GitHub 公开链接。社交分享渠道和商店商品仅供展示，无法直接发送或下单。
 
-## Organize photos
+> **演示范围**
+> 4 张本地样图用于模拟 41 条照片记录，其中一条故意模拟图片缺失。喜爱、收藏和登录状态保存在当前安装内，不跨设备同步。Release 版尚未接入正式服务，启动后会提示服务不可用。
 
-From a feed photo, choose **Collect**. A check mark indicates membership.
-Use **New collection** to enter a name, optional description and privacy setting.
-Select the new row to add the current photo. Open **Profile** for your own collections.
-The diamond opens **Collections** for public albums only.
+## 项目结构
 
-## Profile and sidebar
+| 目录 | 职责 |
+| --- | --- |
+| [androidApp](androidApp/) | Android 入口、应用配置和宿主资源 |
+| [iosApp](iosApp/) | Xcode 工程、SwiftUI 宿主和系统照片库接入 |
+| [shared/src/commonMain/kotlin/com/song/framepick](shared/src/commonMain/kotlin/com/song/framepick/) | `app` 负责启动和导航，`feature` 组织各功能页面，`domain` 定义业务契约，`data` 提供数据实现，`core` 提供通用组件 |
+| [composeResources](shared/src/commonMain/composeResources/) | 本地样图、简体中文和英文文案 |
+| [androidMain](shared/src/androidMain/) · [iosMain](shared/src/iosMain/) | 各平台的存储、剪贴板等系统能力 |
 
-Open **Profile** from the menu. Demo A starts with four photos and Demo B
-starts empty. Photos, collections and likes keep separate scroll positions.
-The header counts likes received on your work. The Likes tab counts photos
-you liked. **My photos** lists your published work without reading the device
-library.
+阅读源码可以从 [App.kt](shared/src/commonMain/kotlin/com/song/framepick/app/App.kt) 开始。依赖版本集中在 [libs.versions.toml](gradle/libs.versions.toml)。
 
-Careers, Help center and Made with FramePick show offline examples only.
-Agreements contains historical English and Simplified Chinese samples for
-UI testing. Replace these texts before releasing a live service.
+## 测试
 
-## Shop and discovery
-
-The shop displays three sample products. Choose a size and a positive quantity.
-The cart and the diamond plus button are disabled. Wallpapers loads 30 photos
-per page and filters the loaded list locally. Select **All** to see every loaded
-photo, including entries without dimensions. **4K** requires a landscape image
-at least 3840 by 2160 pixels.
-
-In **Explore**, choose **Popular** to sample up to five collections per topic.
-Each group can retry independently. The topic cards are display only.
-
-## Verify shared code
-
-```sh
+```bash
+# 共享逻辑和 Android 主机测试，无需模拟器
 ./gradlew :shared:testAndroidHostTest
+
+# 共享逻辑和 iOS 模拟器测试，需要 Apple Silicon Mac 和 Xcode
 ./gradlew :shared:iosSimulatorArm64Test
+```
+
+测试报告生成在 `shared/build/reports/tests/`。共享测试见 [commonTest](shared/src/commonTest/)，平台测试见 [androidHostTest](shared/src/androidHostTest/) 和 [iosTest](shared/src/iosTest/)。
+
+<details>
+<summary>完整构建、手动回归与排错</summary>
+
+在 macOS 上跳过构建缓存，重新构建 Android 应用并执行两端测试。
+
+```bash
+./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest \
+  :shared:iosSimulatorArm64Test --no-build-cache --rerun-tasks
+```
+
+用以下命令构建 iOS 模拟器应用，或单独验证真机框架能否链接。
+
+```bash
+xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+  -derivedDataPath build/ios -destination 'generic/platform=iOS Simulator' build
 ./gradlew :shared:linkDebugFrameworkIosArm64
 ```
 
-The first two tasks run common and platform tests. The last links the iOS
-device framework without launching the app. For a physical iPhone, configure
-signing in Xcode. If a moved checkout reports an old path during DEX merging,
-run `./gradlew :androidApp:clean :shared:clean` before rebuilding.
+在全新安装中，可以用以下操作检查关键流程。
+
+1. 用 Demo A 打开泳池边的平板电脑照片，点喜爱再取消，确认数量从 7 变为 8，再回到 7。
+2. 将照片加入新的私有收藏集，重启后确认仍在。切换到 Demo B，确认看不到 A 的私有收藏集。
+3. 搜索 `photo`，在侧栏选择「模拟下一页加载失败」，滚动到底部并重试，检查已加载内容是否保留。
+4. 在未登录的浏览器中打开复制的链接，在系统相册里核对保存的照片。
+
+记录提交版本、设备、系统、语言和外观。模拟器结果、真机权限检查和正式账号联调分开记录。
+
+移动项目后，若 DEX 合并仍引用旧路径，先执行 `./gradlew :androidApp:clean :shared:clean` 再构建。
+
+</details>
