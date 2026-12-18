@@ -1,0 +1,34 @@
+<resources>
+    <string name="mine">我的照片</string>
+    <string name="works">照片</string>
+    <string name="refresh_page">刷新</string>
+    <string name="page_error">列表加载失败</string>
+    <string name="careers">应募</string>
+    <string name="apply_intro">我们希望让更多人发现好照片。团队成员共同参与产品设计、工程开发与摄影社区维护。</string>
+    <string name="apply_title">如何申请</string>
+    <string name="apply_body">请准备个人简介与代表作品，介绍你在一个项目中承担的工作和收获。演示版不接受投递。</string>
+    <string name="agreements">许可条例</string>
+    <string name="agreement_language">cn</string>
+    <string name="archive_notice">历史样本，仅供界面演示</string>
+    <string name="license_title">许可证</string>
+    <string name="manifesto">声明</string>
+    <string name="privacy">隐私政策</string>
+    <string name="rules">规则与条例</string>
+    <string name="api_terms">API 条款</string>
+    <string name="no_content">暂无内容</string>
+    <string name="help_center">帮助</string>
+    <string name="article_search">搜索文章</string>
+    <string name="account_help">账户</string>
+    <string name="account_summary">登录与管理个人资料</string>
+    <string name="license_summary">照片使用与作者署名</string>
+    <string name="ten_articles">10 篇</string>
+    <string name="showcase">周边制作</string>
+    <string name="show_all">所有</string>
+    <string name="articles">文章</string>
+    <string name="remixes">混音</string>
+    <string name="apps">Apps</string>
+    <string name="products">产品</string>
+    <string name="websites">网站</string>
+    <string name="videos">视频</string>
+    <string name="empty_showcase">该分类暂无作品</string>
+</resources>

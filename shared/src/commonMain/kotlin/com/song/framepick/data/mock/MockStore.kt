@@ -176,8 +176,7 @@ internal class MockStore(
     override suspend fun get(session: Session, id: String) = request(session) { view, _ -> find(view, id) }
 
     override suspend fun profile(session: Session) = request(session) { view, _ ->
-        val works = view.photos.values.filter { it.author == session.user.id }
-        Profile(session.user, works.size, view.albums.size, view.likes.size, works.sumOf { it.stats.likes })
+        view.profile()
     }
 
     private suspend fun edit(s: Session, transform: (Account) -> Account) = request(s) { _, f ->

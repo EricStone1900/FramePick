@@ -2,6 +2,7 @@ package com.song.framepick.app
 
 import com.song.framepick.core.designsystem.*
 import com.song.framepick.feature.auth.*
+import com.song.framepick.feature.profile.*
 import com.song.framepick.data.mock.DemoSignIn
 import com.song.framepick.data.mock.MockStore
 import androidx.navigation.compose.*
@@ -78,7 +79,19 @@ internal fun App(mode: Mode, actions: SystemActions) {
                         }
                         Home(model.timeline, current, auth::logout,
                             { graph.koin.get<MockStore>().failNextAppend(ready.session) },
-                            { nav.navigate(Picture(it)) }, { nav.navigate(Discover) })
+                            { nav.navigate(Picture(it)) }, { nav.navigate(Discover) },
+                            { nav.navigate(SideRoute(it.name)) })
+                    }
+                    composable<SideRoute> { entry ->
+                        val page = SidePage.valueOf(entry.toRoute<SideRoute>().page)
+                        val close: () -> Unit = { nav.popBackStack() }
+                        if (page == SidePage.PROFILE || page == SidePage.MINE) {
+                            val model = viewModel<ProfileModel> {
+                                ProfileModel(ready.session, repository, graph.koin.get(), graph.koin.get())
+                            }
+                            PersonalPage(model, current, page == SidePage.MINE, close,
+                                { nav.navigate(Picture(it)) }, { nav.navigate(AlbumRoute(it)) })
+                        } else SideContent(page, close)
                     }
                     composable<Picture> { entry ->
                         val id = entry.toRoute<Picture>().id
@@ -116,6 +129,7 @@ internal fun App(mode: Mode, actions: SystemActions) {
 @Serializable private data object Photos
 @Serializable private data class Picture(val id: String)
 @Serializable private data class AlbumRoute(val id: String)
+@Serializable private data class SideRoute(val page: String)
 @Serializable private data object Discover
 
 @Composable
@@ -129,7 +143,8 @@ private fun Detail(model: PickerModel, data: Library, detail: String, photoModel
 
 @Composable
 private fun Home(feed: Timeline, data: Library, logout: (Boolean) -> Unit,
-                 failNext: () -> Unit, open: (String) -> Unit, discover: () -> Unit) {
+                 failNext: () -> Unit, open: (String) -> Unit, discover: () -> Unit,
+                 side: (SidePage) -> Unit) {
     var reduced by rememberSaveable { mutableStateOf(false) }
     var menu by rememberSaveable { mutableStateOf(false) }
     val state = rememberLazyGridState()
@@ -142,7 +157,7 @@ private fun Home(feed: Timeline, data: Library, logout: (Boolean) -> Unit,
             val progress by animateFloatAsState(if (menu) 1f else 0f, tween(if (reduced) 0 else transitionMillis))
             Box(Modifier.fillMaxSize().safeDrawingPadding().clipToBounds()) {
                 if (menu || progress > 0) {
-                    Sidebar(data, reduced, { reduced = it }, { menu = false }, logout) {
+                    Sidebar(data, reduced, { reduced = it }, { menu = false }, logout, side) {
                         failNext()
                         menu = false
                     }
@@ -177,8 +192,9 @@ private fun Home(feed: Timeline, data: Library, logout: (Boolean) -> Unit,
 }
 
 @Composable
-private fun Sidebar(data: Library, reduced: Boolean, motion: (Boolean) -> Unit, close: () -> Unit, logout: (Boolean) -> Unit, fail: () -> Unit) {
-    var likes by remember { mutableStateOf(false) }
+private fun Sidebar(data: Library, reduced: Boolean, motion: (Boolean) -> Unit, close: () -> Unit, logout: (Boolean) -> Unit,
+                    side: (SidePage) -> Unit, fail: () -> Unit) {
+    var likes by rememberSaveable { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     if (confirm) {
         AlertDialog(onDismissRequest = { confirm = false },
@@ -206,7 +222,7 @@ private fun Sidebar(data: Library, reduced: Boolean, motion: (Boolean) -> Unit, 
             }
             Column(Modifier.weight(1f).padding(start = 8.dp)) {
                 Text(data.session.user.name, style = MaterialTheme.typography.titleLarge)
-                TextButton(enabled = false, onClick = {}) { Text(stringResource(Res.string.profile)) }
+                TextButton(onClick = { side(SidePage.PROFILE) }) { Text(stringResource(Res.string.profile)) }
             }
             TextButton(onClick = { confirm = true }) { Text(stringResource(Res.string.logout)) }
         }
@@ -238,6 +254,12 @@ private fun Sidebar(data: Library, reduced: Boolean, motion: (Boolean) -> Unit, 
                         data.photos.values.count { it.author == photo.author }) + " · " + (photo.camera ?: "—"))
                 }
             } else Text(stringResource(Res.string.nothing))
+        }
+        Column(Modifier.fillMaxWidth(.8f)) {
+            SidePage.entries.filter { it != SidePage.PROFILE }.forEach { page ->
+                Text(stringResource(page.title), Modifier.fillMaxWidth().clickable { side(page) }
+                    .heightIn(min = touch).padding(vertical = 12.dp), style = MaterialTheme.typography.titleMedium)
+            }
         }
         Row(Modifier.fillMaxWidth(.8f), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(Res.string.reduce), Modifier.weight(1f))

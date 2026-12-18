@@ -21,12 +21,24 @@ internal data class Collection(
     val id: String, val owner: String, val name: String, val description: String,
     val private: Boolean, val ids: List<String>
 )
-internal data class Profile(val user: User, val works: Int, val collections: Int, val liked: Int, val received: Int)
+internal data class Profile(val user: User, val works: Int, val collections: Int, val liked: Int, val received: Int,
+    val views: Long?, val downloads: Long?
+)
 internal data class Session(val user: User, val generation: Long)
 internal data class Library(
     val session: Session, val photos: Map<String, Photo>, val albums: List<Collection>,
     val likes: Set<String>, val revision: Long
 )
+
+internal fun Library.profile(): Profile {
+    val stats = photos.values.filter { it.author == session.user.id }.map { it.stats }
+    fun total(metric: (Stats) -> Long?): Long? {
+        val values = stats.mapNotNull(metric)
+        return if (values.size == stats.size) values.sum() else null
+    }
+    return Profile(session.user, stats.size, albums.size, likes.size, stats.sumOf { it.likes },
+        total(Stats::views), total(Stats::downloads))
+}
 
 internal sealed interface Query {
     data object Popular : Query

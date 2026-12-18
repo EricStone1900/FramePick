@@ -71,6 +71,18 @@ Use **New collection** to enter a name, optional description and privacy setting
 Select the new row to add the current photo. Use the diamond and open
 **Collections** in the demo to preview a public collection or your newest one.
 
+## Profile and sidebar
+
+Open **Profile** from the menu. Demo A starts with four photos and Demo B
+starts empty. Photos, collections and likes keep separate scroll positions.
+The header counts likes received on your work. The Likes tab counts photos
+you liked. **My photos** lists your published work without reading the device
+library.
+
+Careers, Help center and Made with FramePick show offline examples only.
+Agreements contains historical English and Simplified Chinese samples for
+UI testing. Replace these texts before releasing a live service.
+
 ## Verify shared code
 
 ```sh

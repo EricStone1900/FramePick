@@ -1,0 +1,34 @@
+<resources>
+    <string name="mine">My photos</string>
+    <string name="works">Photos</string>
+    <string name="refresh_page">Refresh</string>
+    <string name="page_error">Could not load this list</string>
+    <string name="careers">Careers</string>
+    <string name="apply_intro">Bring photography to more people. Our team works across design, engineering and community support.</string>
+    <string name="apply_title">How to apply</string>
+    <string name="apply_body">Prepare a short introduction and examples of your work. Describe your role in one project and what you learned. This demo does not accept applications.</string>
+    <string name="agreements">Agreements</string>
+    <string name="agreement_language">en</string>
+    <string name="archive_notice">Historical sample for interface testing only</string>
+    <string name="license_title">License</string>
+    <string name="manifesto">Manifesto</string>
+    <string name="privacy">Privacy policy</string>
+    <string name="rules">Terms and conditions</string>
+    <string name="api_terms">API terms</string>
+    <string name="no_content">No content available</string>
+    <string name="help_center">Help center</string>
+    <string name="article_search">Search articles</string>
+    <string name="account_help">Account</string>
+    <string name="account_summary">Signing in and managing your profile</string>
+    <string name="license_summary">Using photos and crediting creators</string>
+    <string name="ten_articles">10 articles</string>
+    <string name="showcase">Made with FramePick</string>
+    <string name="show_all">All</string>
+    <string name="articles">Articles</string>
+    <string name="remixes">Remixes</string>
+    <string name="apps">Apps</string>
+    <string name="products">Products</string>
+    <string name="websites">Websites</string>
+    <string name="videos">Videos</string>
+    <string name="empty_showcase">No work in this category</string>
+</resources>
