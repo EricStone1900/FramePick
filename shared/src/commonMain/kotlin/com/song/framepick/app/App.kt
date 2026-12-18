@@ -74,22 +74,39 @@ internal fun App(mode: Mode, actions: SystemActions) {
                 if (current != null) NavHost(nav, startDestination = Photos) {
                     composable<Photos> {
                         val model = viewModel<HomeModel> {
-                            HomeModel(ready.session, repository, graph.koin.get(), graph.koin.get())
+                            HomeModel(ready.session, repository, graph.koin.get())
                         }
                         Home(model.timeline, current, auth::logout,
                             { graph.koin.get<MockStore>().failNextAppend(ready.session) },
                             { nav.navigate(Picture(it)) }, { nav.navigate(Discover) })
                     }
                     composable<Picture> { entry ->
-                        val owner = remember(entry) { nav.getBackStackEntry<Photos>() }
-                        val model = viewModel<HomeModel>(viewModelStoreOwner = owner) {
-                            HomeModel(ready.session, repository, graph.koin.get(), graph.koin.get())
-                        }
                         val id = entry.toRoute<Picture>().id
+                        val model = viewModel<PickerModel> { PickerModel(graph.koin.get(), ready.session, id) }
                         val photoModel = viewModel<PhotoModel> { PhotoModel(graph.koin.get(), repository, ready.session, id) }
                         Detail(model, current, id, photoModel, actions) { nav.popBackStack() }
                     }
-                    composable<Discover> { Discovery { nav.popBackStack() } }
+                    composable<AlbumRoute> { entry ->
+                        val id = entry.toRoute<AlbumRoute>().id
+                        val model = viewModel<AlbumModel> {
+                            AlbumModel(id, ready.session, repository, graph.koin.get(), graph.koin.get())
+                        }
+                        AlbumDetail(model, current, { nav.popBackStack() }) { nav.navigate(Picture(it)) }
+                    }
+                    composable<Discover> {
+                        Discovery({ nav.popBackStack() }) {
+                            if (mode is Mode.Demo) {
+                                TextButton(onClick = { nav.navigate(AlbumRoute("public0")) }) {
+                                    Text(stringResource(Res.string.collection_preview))
+                                }
+                                current.albums.firstOrNull()?.let { album ->
+                                    TextButton(onClick = { nav.navigate(AlbumRoute(album.id)) }) {
+                                        Text(stringResource(Res.string.my_preview) + " · " + album.name)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -98,24 +115,16 @@ internal fun App(mode: Mode, actions: SystemActions) {
 
 @Serializable private data object Photos
 @Serializable private data class Picture(val id: String)
+@Serializable private data class AlbumRoute(val id: String)
 @Serializable private data object Discover
 
 @Composable
-private fun Detail(model: HomeModel, data: Library, detail: String, photoModel: PhotoModel, actions: SystemActions, close: () -> Unit) {
-    var panel by remember { mutableStateOf(Panel.CLOSED) }
-    val error by model.failure.collectAsState()
-    val busy by model.busy.collectAsState()
-    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), panel != Panel.CLOSED) {
-        panel = panel.back()
-    }
+private fun Detail(model: PickerModel, data: Library, detail: String, photoModel: PhotoModel,
+                   actions: SystemActions, close: () -> Unit) {
+    var panel by rememberSaveable { mutableStateOf(Panel.CLOSED) }
     Viewer(data.preview(detail), close, { panel = Panel.PICK }, data.photos[detail],
         detail in data.likes, photoModel, actions)
-    if (panel != Panel.CLOSED) Collections(panel, { panel = it }, data, detail, busy, model::create, model::member)
-    if (error != null) {
-        AlertDialog(onDismissRequest = model::dismissError,
-            text = { Text(stringResource(Res.string.failed)) },
-            confirmButton = { TextButton(onClick = model::dismissError) { Text(stringResource(Res.string.close)) } })
-    }
+    if (panel != Panel.CLOSED) Collections(panel, { panel = it }, data, detail, model)
 }
 
 @Composable
@@ -218,14 +227,14 @@ private fun Sidebar(data: Library, reduced: Boolean, motion: (Boolean) -> Unit, 
             if (!likes && album != null) {
                 Cover(album.ids.map(data::preview), Modifier.fillMaxWidth().height(145.dp))
                 Text(album.name, style = MaterialTheme.typography.titleLarge)
-                Text(data.session.user.name + " · " + stringResource(Res.string.count, album.ids.size))
+                Text(data.session.user.name + " · " + photoCount(album.ids.size))
             } else if (likes && photo != null) {
                 com.song.framepick.core.designsystem.Photo(data.preview(photo.id), Modifier.fillMaxWidth().height(145.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(Modifier.size(32.dp), shape = androidx.compose.foundation.shape.CircleShape) {
                         Box(contentAlignment = Alignment.Center) { Text(photo.author.take(1).uppercase()) }
                     }
-                    Text(photo.author + " · " + stringResource(Res.string.count,
+                    Text(photo.author + " · " + photoCount(
                         data.photos.values.count { it.author == photo.author }) + " · " + (photo.camera ?: "—"))
                 }
             } else Text(stringResource(Res.string.nothing))
@@ -241,7 +250,7 @@ private fun Sidebar(data: Library, reduced: Boolean, motion: (Boolean) -> Unit, 
 }
 
 @Composable
-private fun Discovery(close: () -> Unit) {
+private fun Discovery(close: () -> Unit, preview: @Composable () -> Unit) {
     val pages = listOf(Res.string.shop, Res.string.wallpaper, Res.string.collections, Res.string.explore)
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val holder = rememberSaveableStateHolder()
@@ -259,6 +268,7 @@ private fun Discovery(close: () -> Unit) {
                         Text(stringResource(pages[tab]), style = MaterialTheme.typography.headlineMedium)
                     }
                     Text(stringResource(Res.string.preview), Modifier.padding(margin))
+                    if (tab == 2) preview()
                     PhotoGrid(List(20) { (it + tab) % 4 }, grid, true) { photo = (it + tab) % 4 }
                 }
             }

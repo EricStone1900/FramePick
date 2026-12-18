@@ -63,7 +63,7 @@ internal class MockStore(
             val albums = account.albums.map { a ->
                 Collection(a.id, owner, a.name, a.description, a.private, a.ids)
             }
-            Library(it, photos, albums, account.likes, ++revision, account.albums.firstOrNull()?.request)
+            Library(it, photos, albums, account.likes, ++revision)
         }
     }
 
@@ -203,6 +203,10 @@ internal class MockStore(
             if (a.id != album || target == (photo in a.ids)) a
             else a.copy(ids = if (target) listOf(photo) + a.ids else a.ids - photo)
         })
+    }
+
+    override suspend fun createdBy(session: Session, key: String) = request(session) { _, _ ->
+        load().accounts.getValue(session.user.id).albums.firstOrNull { it.request == key }?.id
     }
 
     override suspend fun create(session: Session, key: String, name: String, description: String, private: Boolean): String {

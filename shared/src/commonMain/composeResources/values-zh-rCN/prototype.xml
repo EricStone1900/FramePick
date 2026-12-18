@@ -33,14 +33,25 @@
     <string name="paper">笔记本与铅笔</string>
     <string name="audio">耳机</string>
     <string name="tablet">泳池边的平板电脑</string>
-    <string name="count">%1$d 张照片</string>
+    <plurals name="photo_count">
+        <item quantity="one">%1$d 张照片</item>
+        <item quantity="other">%1$d 张照片</item>
+    </plurals>
     <string name="studio">工作室精选</string>
     <string name="private_label">私有</string>
     <string name="plus">添加（仅展示）</string>
-    <string name="saved">已在本次预览中新建收藏集</string>
+    <string name="saved">已创建收藏集</string>
     <string name="added">已添加到收藏集</string>
     <string name="removed">已从收藏集移除</string>
     <string name="duplicate">请使用其他名称</string>
     <string name="back">返回</string>
     <string name="zoom_value">%1$d%</string>
+    <string name="description_optional">说明（选填）</string>
+    <string name="write_error">更新收藏集失败，请重试</string>
+    <string name="write_unknown">操作结果未知，请刷新核对</string>
+    <string name="collection_preview">预览公共收藏集</string>
+    <string name="my_preview">预览我的收藏集</string>
+    <string name="empty_collection">收藏集里还没有照片</string>
+    <string name="private_collection">这是一个私有收藏</string>
+    <string name="load_collection_error">加载收藏集失败</string>
 </resources>

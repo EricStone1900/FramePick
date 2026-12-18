@@ -64,6 +64,13 @@ display only. Save writes the complete asset, including when zoomed.
 Android saves under Pictures/FramePick. iOS requests add-only access and uses
 the FramePick album when full library access is already available.
 
+## Organize photos
+
+From a feed photo, choose **Collect**. A check mark indicates membership.
+Use **New collection** to enter a name, optional description and privacy setting.
+Select the new row to add the current photo. Use the diamond and open
+**Collections** in the demo to preview a public collection or your newest one.
+
 ## Verify shared code
 
 ```sh

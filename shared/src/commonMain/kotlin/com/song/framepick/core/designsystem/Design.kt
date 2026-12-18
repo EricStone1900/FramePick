@@ -107,3 +107,6 @@ internal fun Cover(ids: List<Int>, modifier: Modifier) {
         }
     }
 }
+
+@Composable
+internal fun photoCount(count: Int) = pluralStringResource(Res.plurals.photo_count, count, count)

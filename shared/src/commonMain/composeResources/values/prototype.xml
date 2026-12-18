@@ -33,14 +33,25 @@
     <string name="paper">Notebook and pencil</string>
     <string name="audio">Headphones</string>
     <string name="tablet">Tablet by the pool</string>
-    <string name="count">%1$d photos</string>
+    <plurals name="photo_count">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
     <string name="studio">Studio essentials</string>
     <string name="private_label">Private</string>
     <string name="plus">Add (preview only)</string>
-    <string name="saved">Collection created for this preview</string>
+    <string name="saved">Collection created</string>
     <string name="added">Added to collection</string>
     <string name="removed">Removed from collection</string>
     <string name="duplicate">Choose a different name</string>
     <string name="back">Back</string>
     <string name="zoom_value">%1$d%</string>
+    <string name="description_optional">Description (optional)</string>
+    <string name="write_error">Could not update the collection. Please try again.</string>
+    <string name="write_unknown">Refresh to check whether the change was saved.</string>
+    <string name="collection_preview">Preview public collection</string>
+    <string name="my_preview">Preview my collection</string>
+    <string name="empty_collection">No photos in this collection yet</string>
+    <string name="private_collection">Make this collection private</string>
+    <string name="load_collection_error">Could not load collections</string>
 </resources>

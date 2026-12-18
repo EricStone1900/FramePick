@@ -35,11 +35,11 @@ internal fun span(index: Int) = if (index % 4 in 1..2) 1 else 2
 
 @Composable
 internal fun PhotoGrid(
-    photos: List<Int>, state: LazyGridState, stagger: Boolean, open: (Int) -> Unit
+    photos: List<Int>, state: LazyGridState, stagger: Boolean, keys: List<String>? = null, open: (Int) -> Unit
 ) {
     LazyVerticalGrid(GridCells.Fixed(2), state = state,
         contentPadding = PaddingValues(bottom = 100.dp), modifier = Modifier.fillMaxSize()) {
-        items(photos.size, span = { GridItemSpan(if (stagger) 1 else span(it)) }) { index ->
+        items(photos.size, key = { keys?.get(it) ?: it }, span = { GridItemSpan(if (stagger) 1 else span(it)) }) { index ->
             val shift = if (stagger && index % 2 == 1) 37.dp else 0.dp
             val id = photos[index]
             Photo(id, Modifier.offset(y = shift).fillMaxWidth().height(if (stagger) 296.dp else 300.dp)) {

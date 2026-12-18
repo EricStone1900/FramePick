@@ -25,7 +25,7 @@ internal data class Profile(val user: User, val works: Int, val collections: Int
 internal data class Session(val user: User, val generation: Long)
 internal data class Library(
     val session: Session, val photos: Map<String, Photo>, val albums: List<Collection>,
-    val likes: Set<String>, val revision: Long, val confirmedRequest: String? = null
+    val likes: Set<String>, val revision: Long
 )
 
 internal sealed interface Query {
@@ -61,6 +61,7 @@ internal interface PhotoRepository {
 internal interface CollectionRepository {
     suspend fun list(session: Session, catalog: Catalog, offset: Int = 0): Page
     suspend fun get(session: Session, id: String): Collection
+    suspend fun createdBy(session: Session, key: String): String?
     suspend fun create(session: Session, key: String, name: String, description: String, private: Boolean): String
     suspend fun member(session: Session, album: String, photo: String, target: Boolean)
 }
